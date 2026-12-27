@@ -1,4 +1,4 @@
-"""Motor de etapas: idempotentes, reanudables, una transacción por entidad.
+"""Motor de etapas: idempotentes, reanudables, cada entidad entera o nada.
 
 Cada etapa declara:
   * nombre y version (cambiar la versión hace que todo se reprocese);
@@ -6,8 +6,8 @@ Cada etapa declara:
     que le corresponden (acepciones, lemas...), en orden estable;
   * procesar(conn, entidad_id): el trabajo sobre una entidad.
 
-El motor procesa cada entidad dentro de una transacción que también escribe
-su fila en etapa_estado. Si se corta la luz a mitad de camino, la entidad
+El motor procesa cada entidad dentro de una transacción (propia, o de un grupo
+si la etapa declara por_transaccion) que también escribe su fila en etapa_estado. Si se corta la luz a mitad de camino, la entidad
 quedó hecha entera o no quedó nada, y `glosa run` retoma por la siguiente
 pendiente. Procesar dos veces la misma entidad debe dar el mismo resultado
 (idempotencia): las etapas usan upserts, no inserts ciegos.
@@ -38,6 +38,10 @@ class Etapa:
     descripcion: str = ""
     implementada: bool = True
     entidades_sql: str = ""
+    # Entidades por transacción. Más de una sirve para etapas de millones de
+    # entidades cortas: cada una va en su SAVEPOINT, así que sigue quedando
+    # entera o nada, y un corte solo obliga a rehacer el último grupo.
+    por_transaccion: int = 1
 
     def procesar(self, conn: sqlite3.Connection, entidad_id: str) -> None:
         raise NotImplementedError
@@ -115,25 +119,25 @@ def ejecutar(
         ).lastrowid
 
     res = Resultado()
-    while True:
-        tope = LOTE if limite is None else min(LOTE, limite - res.procesadas - res.errores)
-        if tope <= 0:
-            break
-        lote = etapa.pendientes(conn, tope)
-        if not lote:
-            break
-        for entidad_id in lote:
-            try:
-                with db.transaccion(conn):
-                    etapa.procesar(conn, entidad_id)
-                    _marcar(conn, etapa, entidad_id, "hecho")
-                res.procesadas += 1
-            except (KeyboardInterrupt, SystemExit):
-                raise
-            except Exception as exc:  # noqa: BLE001 - se registra y se sigue
-                with db.transaccion(conn):
-                    _marcar(conn, etapa, entidad_id, "error", f"{type(exc).__name__}: {exc}")
-                res.errores += 1
+    # Los pendientes se piden una sola vez: volver a pedirlos en cada lote
+    # recorrería de nuevo todo lo ya hecho.
+    pendientes = etapa.pendientes(conn, -1 if limite is None else max(limite, 0))
+    paso = max(LOTE, len(pendientes) // 50)
+    for inicio in range(0, len(pendientes), paso):
+        lote = pendientes[inicio:inicio + paso]
+        for i in range(0, len(lote), etapa.por_transaccion):
+            with db.transaccion(conn):
+                for entidad_id in lote[i:i + etapa.por_transaccion]:
+                    conn.execute("SAVEPOINT entidad")
+                    try:
+                        etapa.procesar(conn, entidad_id)
+                        _marcar(conn, etapa, entidad_id, "hecho")
+                        res.procesadas += 1
+                    except Exception as exc:  # noqa: BLE001 - se registra y se sigue
+                        conn.execute("ROLLBACK TO entidad")
+                        _marcar(conn, etapa, entidad_id, "error", f"{type(exc).__name__}: {exc}")
+                        res.errores += 1
+                    conn.execute("RELEASE entidad")
         with db.transaccion(conn):
             conn.execute(
                 "UPDATE corrida SET procesadas = ?, errores = ? WHERE id = ?",
