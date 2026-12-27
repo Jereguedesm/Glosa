@@ -1,0 +1,48 @@
+# Etapas del procesamiento
+
+El procesamiento es una cadena de etapas que se corren de a una con `glosa run --etapa <nombre>`. Todas comparten el motor de [`glosa/stages/base.py`](../glosa/stages/base.py).
+
+## Cómo funciona el motor
+
+- Cada etapa declara qué entidades le corresponden (acepciones o lemas) y qué hace con cada una.
+- Cada entidad se procesa en **una transacción** que también escribe su fila en `etapa_estado`. Si se corta la luz, la entidad quedó hecha entera o no quedó nada.
+- **Reanudación:** `glosa run` solo toma las entidades que no tienen fila en `etapa_estado` para la versión actual de la etapa. Volver a correr después de un corte retoma por la siguiente pendiente.
+- **Idempotencia:** procesar dos veces una entidad da el mismo resultado. Las etapas usan upserts.
+- **Versiones:** cada etapa tiene una `version`. Cambiar la lógica de una etapa (o el prompt, en las del modelo) obliga a subir la versión, y eso hace que se reprocese todo con la lógica nueva.
+- **Errores:** una entidad que falla queda con estado `error` y el detalle, y la etapa sigue con las demás. Se reintentan con `--reintentar-errores`.
+- **Respaldo:** al cerrar una corrida que procesó algo se copia la base a `data/work/respaldos/` con la API de backup de SQLite. Se desactiva con `--sin-respaldo`.
+- `glosa status` muestra, por etapa, cuántas entidades están hechas, con error o pendientes.
+
+## Las etapas
+
+| # | Etapa | Estado | Qué hace |
+|---|---|---|---|
+| — | `ingest` (comando aparte) | pendiente | Lee los volcados de `data/raw/`, registra la fuente (sha256 y fecha) y carga lemas y acepciones candidatas con su clave de origen. |
+| 1 | `normalizacion` | pendiente | Limpia marcado wiki, mapea categorías a UPOS y separa las formas flexionadas ("corrieron") de los lemas. |
+| 2 | `acepciones` | pendiente | Asigna ID a cada acepción, reusando el de `acepcion_origen` si ya existía. |
+| 3 | `relaciones` | pendiente | Asigna sinónimos, antónimos e hiperónimos a acepciones. Los que la fuente da a nivel de palabra se asignan comparando definiciones; lo ambiguo va a `relacion_sin_resolver`. |
+| 4 | `traducciones` | pendiente | Engancha cada fila de las tablas de traducción de en.wiktionary a la acepción correcta usando su glosa, con categoría provisoria. |
+| 5 | `frecuencia` | pendiente | Asigna rango por lema desde las listas de frecuencia. |
+| 6 | `circulares` | **implementada** | Marca para revisar las definiciones que contienen el lema o una palabra que comparte su raíz. |
+| 7 | `depuracion` | pendiente | Aplica los criterios de [depuracion.md](depuracion.md). |
+| 8 | `modelo_circulares` | pendiente | Modelo local: reescribe las definiciones circulares. |
+| 9 | `modelo_ejemplos` | pendiente | Modelo local: ejemplos para verbos y palabras poco frecuentes. |
+| 10 | `modelo_equivalencias` | pendiente | Modelo local: confirma o corrige la categoría de cada equivalencia. |
+| — | revisión | pendiente | Muestras aleatorias por etapa para revisión humana; la tasa de error decide si un prompt o una heurística sirve. |
+| — | publicación | pendiente | Export completo y curado en JSONL, SQLite y el formato de Tesela, subidos como Release con atribución. |
+
+## Detección de circulares
+
+La heurística es independiente del idioma: normaliza mayúsculas y tildes, y marca la definición si contiene el lema exacto o una palabra que comparte con él un prefijo de al menos el 60 % de la más corta de las dos (y nunca menos de 4 letras). "Apabullante: que apabulla" y "rápidamente: de manera rápida" se marcan; "canción: composición que se canta" no. Para locuciones busca la locución entera.
+
+Marca con efecto `revisar`, no `excluir`: puede haber falsos positivos, y la decisión final la toma la reescritura del modelo o la revisión.
+
+Pendiente: los ciclos de dos pasos (A se define con B y B con A), que necesitan mirar toda la base y van en una etapa aparte.
+
+## Reglas para el modelo local
+
+- Solo para tareas acotadas: reescribir circulares, escribir ejemplos y confirmar categorías de equivalencia.
+- Salida JSON validada contra el esquema del prompt; temperatura baja.
+- Toda salida se guarda en `generacion` con modelo y versión del prompt, aceptada o rechazada.
+- Controles automáticos antes de aceptar: no repite el lema ni su raíz, está en el idioma correcto, tiene una longitud razonable.
+- Nada generado pisa un dato de Wiktionary.

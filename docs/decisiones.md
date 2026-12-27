@@ -1,0 +1,17 @@
+# Decisiones
+
+Registro de decisiones de diseño, con su motivo. Las nuevas van al final.
+
+1. **Acepción como unidad.** Sinónimos, antónimos y traducciones se enlazan de acepción a acepción, no de palabra a palabra.
+2. **IDs opacos, aleatorios y fijos.** 8 caracteres base32 (Crockford, minúscula). Aleatorios para que no codifiquen orden ni idioma, y para que insertar una acepción no desplace a las demás. Se comprueba que el nuevo nunca se repita (`id_emitido`) y nunca se reutiliza uno emitido. Una etiqueta legible va aparte y puede cambiar.
+3. **Estabilidad entre volcados.** La tabla `acepcion_origen` asocia la clave de cada acepción en la fuente con su ID, para que un volcado nuevo no regenere IDs.
+4. **Equivalencias según OntoLex vartrans.** Directa, léxica (con dirección más amplia o más estrecha) y cultural, con el registro distinto como campo aparte. Siempre se busca un equivalente, aunque no sea perfecto.
+5. **Neutralidad.** Definiciones en español general; región y registro como marcas descriptivas.
+6. **Depuración medible.** El criterio "sin valor literario" se reemplazó por criterios medibles (frecuencia, dominio, tipo de entrada), con export completo y curado. La rareza sola nunca excluye. Ver [depuracion.md](depuracion.md).
+7. **Nada se borra.** Se marca con motivo.
+8. **Multilingüe desde el diseño.** ISO 639 por lema, UPOS para categorías, enlace opcional a CILI y configuración por idioma en `config/idiomas.yaml`.
+9. **SQLite como único estado.** Modo WAL, `synchronous=FULL`, una transacción por entidad, etapas idempotentes y reanudables, respaldo al cerrar cada etapa. Resiste cortes de luz.
+10. **Fuentes.** Wiktionary en español e inglés vía kaikki.org (wiktextract). Las tablas de traducción de en.wiktionary son las más completas para es↔en.
+11. **Modelo local acotado.** Un modelo de ~8B en Ollama solo para reescribir circulares, escribir ejemplos y confirmar equivalencias, con JSON validado y todo lo generado marcado. Nunca pisa un dato de la fuente.
+12. **Licencias.** Código MIT; datos CC BY-SA 4.0 con atribución a Wiktionary.
+13. **Datos fuera de git.** `data/` está ignorado; los datos publicados viajan como archivos de los Releases.
