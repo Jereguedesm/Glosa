@@ -1,0 +1,77 @@
+# Idiomas habilitados en Glosa.
+#
+# Sumar un idioma es agregar un bloque aquí y correr la ingesta: el código no
+# tiene nada fijado para ningún idioma. Ver docs/sumar-un-idioma.md.
+#
+# codigo:    ISO 639-1 si existe; si no, ISO 639-3.
+# iso639_3:  siempre.
+# fuentes:   de dónde salen lemas, definiciones, traducciones y frecuencias.
+# umbrales:  valores que usa la depuración (docs/depuracion.md).
+
+idiomas:
+  es:
+    nombre: español
+    iso639_3: spa
+    activo: true
+    fuentes:
+      wiktionary:
+        # Extracción de es.wiktionary hecha por wiktextract y publicada por
+        # kaikki.org. Definiciones en español.
+        nombre: kaikki-es-wiktionary
+        url: https://kaikki.org/   # completar con la página exacta del volcado
+        licencia: CC BY-SA 4.0
+      wiktionary_traducciones:
+        # Las tablas de traducción más completas para español están en
+        # en.wiktionary; de ahí salen las equivalencias es↔en.
+        nombre: kaikki-en-wiktionary
+        licencia: CC BY-SA 4.0
+      frecuencia:
+        nombre: por-definir
+        licencia: por-definir
+      wordnet:
+        # Opcional: Multilingual Central Repository (MCR) para enlazar a CILI.
+        nombre: por-definir
+        licencia: por-definir
+    umbrales:
+      # Por debajo de este rango (o sin dato), una entrada técnica estrecha
+      # puede marcarse 'frecuencia_nula'. Se calibra con la revisión.
+      rango_frecuencia_minimo: 200000
+
+  en:
+    nombre: inglés
+    iso639_3: eng
+    activo: true
+    fuentes:
+      wiktionary:
+        nombre: kaikki-en-wiktionary
+        url: https://kaikki.org/   # completar con la página exacta del volcado
+        licencia: CC BY-SA 4.0
+      frecuencia:
+        nombre: por-definir
+        licencia: por-definir
+      wordnet:
+        # Opcional: Open English WordNet, con enlaces a CILI.
+        nombre: por-definir
+        licencia: por-definir
+    umbrales:
+      rango_frecuencia_minimo: 200000
+
+  # Ejemplos de idiomas futuros (desactivados):
+  # de:
+  #   nombre: alemán
+  #   iso639_3: deu
+  #   activo: false
+  #   fuentes:
+  #     wiktionary: {nombre: kaikki-de-wiktionary, licencia: CC BY-SA 4.0}
+  #     wordnet: {nombre: odenet, licencia: CC BY-SA 4.0}
+  # pt:
+  #   nombre: portugués
+  #   iso639_3: por
+  #   activo: false
+  #   fuentes:
+  #     wiktionary: {nombre: kaikki-pt-wiktionary, licencia: CC BY-SA 4.0}
+  #     wordnet: {nombre: openwordnet-pt, licencia: CC BY-SA 4.0}
+
+# Pares de idiomas para los que se buscan equivalencias.
+pares:
+  - [es, en]

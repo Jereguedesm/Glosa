@@ -1,0 +1,201 @@
+-- Esquema vigente de la base de trabajo de Glosa.
+-- ARCHIVO GENERADO con `glosa esquema --escribir`: no editar a mano.
+-- Los cambios se hacen con una migración nueva en glosa/migraciones/.
+-- Los comentarios de cada tabla están en las migraciones y en
+-- docs/modelo-de-datos.md.
+
+CREATE TABLE acepcion (
+    id              TEXT PRIMARY KEY REFERENCES id_emitido(id),
+    lema_id         INTEGER NOT NULL REFERENCES lema(id),
+    orden           INTEGER NOT NULL DEFAULT 0,   -- orden dentro del lema
+    etiqueta        TEXT,
+    definicion      TEXT,
+    idioma_def      TEXT NOT NULL REFERENCES idioma(codigo),
+    cili            TEXT,                         -- enlace a CILI (p. ej. 'i35545')
+    origen          TEXT NOT NULL DEFAULT 'fuente' CHECK (origen IN (
+                        'fuente','heuristica','modelo','manual')),
+    fuente_id       INTEGER REFERENCES fuente(id),
+    creada_en       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+) WITHOUT ROWID;
+
+CREATE TABLE acepcion_origen (
+    fuente_nombre   TEXT NOT NULL,     -- nombre lógico, estable entre volcados
+    clave           TEXT NOT NULL,
+    acepcion_id     TEXT NOT NULL REFERENCES acepcion(id),
+    visto_en        INTEGER REFERENCES fuente(id),   -- último volcado que la trajo
+    PRIMARY KEY (fuente_nombre, clave)
+) WITHOUT ROWID;
+
+CREATE TABLE corrida (
+    id              INTEGER PRIMARY KEY,
+    etapa           TEXT NOT NULL,
+    version         TEXT NOT NULL,
+    iniciada_en     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+    terminada_en    TEXT,
+    procesadas      INTEGER NOT NULL DEFAULT 0,
+    errores         INTEGER NOT NULL DEFAULT 0,
+    respaldo        TEXT                -- ruta del respaldo tomado al cerrar
+);
+
+CREATE TABLE depuracion (
+    id              INTEGER PRIMARY KEY,
+    entidad         TEXT NOT NULL CHECK (entidad IN ('lema','acepcion')),
+    entidad_id      TEXT NOT NULL,
+    criterio        TEXT NOT NULL,      -- p. ej. 'forma_flexionada', 'frecuencia_nula'
+    detalle         TEXT,               -- valores concretos que dispararon el criterio
+    efecto          TEXT NOT NULL DEFAULT 'excluir' CHECK (efecto IN ('excluir','revisar')),
+    etapa           TEXT NOT NULL,
+    version_etapa   TEXT NOT NULL,
+    marcado_en      TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+    UNIQUE (entidad, entidad_id, criterio)
+);
+
+CREATE TABLE ejemplo (
+    id              INTEGER PRIMARY KEY,
+    acepcion_id     TEXT NOT NULL REFERENCES acepcion(id),
+    texto           TEXT NOT NULL,
+    origen          TEXT NOT NULL DEFAULT 'fuente' CHECK (origen IN (
+                        'fuente','modelo','manual')),
+    fuente_id       INTEGER REFERENCES fuente(id),
+    generacion_id   INTEGER REFERENCES generacion(id)
+);
+
+CREATE TABLE etapa_estado (
+    etapa           TEXT NOT NULL,
+    entidad_id      TEXT NOT NULL,
+    version         TEXT NOT NULL,      -- versión de la etapa (código o prompt)
+    estado          TEXT NOT NULL CHECK (estado IN ('hecho','error')),
+    detalle         TEXT,
+    actualizado_en  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+    PRIMARY KEY (etapa, entidad_id)
+) WITHOUT ROWID;
+
+CREATE TABLE frecuencia (
+    lema_id         INTEGER NOT NULL REFERENCES lema(id),
+    fuente_id       INTEGER NOT NULL REFERENCES fuente(id),
+    rango           INTEGER,
+    por_millon      REAL,
+    PRIMARY KEY (lema_id, fuente_id)
+) WITHOUT ROWID;
+
+CREATE TABLE fuente (
+    id              INTEGER PRIMARY KEY,
+    nombre          TEXT NOT NULL,          -- p. ej. 'kaikki-es-wiktionary'
+    idioma          TEXT REFERENCES idioma(codigo),
+    url             TEXT,
+    licencia        TEXT NOT NULL,          -- p. ej. 'CC BY-SA 4.0'
+    fecha_volcado   TEXT,                   -- fecha que declara la fuente
+    sha256          TEXT,                   -- del archivo descargado
+    ingresado_en    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+    UNIQUE (nombre, sha256)
+);
+
+CREATE TABLE generacion (
+    id              INTEGER PRIMARY KEY,
+    tarea           TEXT NOT NULL,      -- 'reescribir_circular', 'ejemplo', 'equivalencia'
+    entidad_id      TEXT NOT NULL,
+    modelo          TEXT NOT NULL,
+    prompt          TEXT NOT NULL,      -- nombre y versión, p. ej. 'circular@1'
+    salida          TEXT NOT NULL,      -- JSON validado contra el esquema del prompt
+    estado          TEXT NOT NULL CHECK (estado IN ('aceptada','rechazada')),
+    motivo_rechazo  TEXT,
+    creada_en       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+);
+
+CREATE TABLE id_emitido (
+    id          TEXT PRIMARY KEY CHECK (length(id) = 8),
+    emitido_en  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+) WITHOUT ROWID;
+
+CREATE TABLE idioma (
+    codigo      TEXT PRIMARY KEY,
+    iso639_3    TEXT NOT NULL UNIQUE,
+    nombre      TEXT NOT NULL
+);
+
+CREATE TABLE lema (
+    id              INTEGER PRIMARY KEY,
+    forma           TEXT NOT NULL,
+    idioma          TEXT NOT NULL REFERENCES idioma(codigo),
+    pos             TEXT NOT NULL CHECK (pos IN (
+                        'NOUN','VERB','ADJ','ADV','PRON','DET','ADP','CCONJ',
+                        'SCONJ','NUM','PART','INTJ','PROPN','AUX','SYM',
+                        'PUNCT','X')),
+    tipo_entrada    TEXT NOT NULL DEFAULT 'palabra' CHECK (tipo_entrada IN (
+                        'palabra','locucion','afijo','abreviatura','sigla',
+                        'simbolo','forma_flexionada','variante','otro')),
+    fuente_id       INTEGER REFERENCES fuente(id),
+    UNIQUE (forma, idioma, pos, tipo_entrada)
+);
+
+CREATE TABLE marca (
+    acepcion_id     TEXT NOT NULL REFERENCES acepcion(id),
+    tipo            TEXT NOT NULL CHECK (tipo IN ('region','registro','dominio','uso')),
+    valor           TEXT NOT NULL,
+    fuente_id       INTEGER REFERENCES fuente(id),
+    PRIMARY KEY (acepcion_id, tipo, valor)
+) WITHOUT ROWID;
+
+CREATE TABLE migracion ( version INTEGER PRIMARY KEY, nombre TEXT NOT NULL, aplicada_en TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')));
+
+CREATE TABLE relacion (
+    origen_id       TEXT NOT NULL REFERENCES acepcion(id),
+    destino_id      TEXT NOT NULL REFERENCES acepcion(id),
+    tipo            TEXT NOT NULL CHECK (tipo IN (
+                        'sinonimo','antonimo','hiperonimo','hiponimo',
+                        'meronimo','holonimo')),
+    estado          TEXT NOT NULL DEFAULT 'confirmada' CHECK (estado IN (
+                        'confirmada','pendiente')),
+    origen          TEXT NOT NULL CHECK (origen IN (
+                        'fuente','heuristica','modelo','manual')),
+    fuente_id       INTEGER REFERENCES fuente(id),
+    PRIMARY KEY (origen_id, destino_id, tipo),
+    CHECK (origen_id <> destino_id)
+) WITHOUT ROWID;
+
+CREATE TABLE relacion_sin_resolver (
+    id              INTEGER PRIMARY KEY,
+    origen_id       TEXT NOT NULL REFERENCES acepcion(id),
+    destino_forma   TEXT NOT NULL,
+    destino_idioma  TEXT NOT NULL REFERENCES idioma(codigo),
+    tipo            TEXT NOT NULL,
+    motivo          TEXT NOT NULL,      -- por qué no se resolvió
+    fuente_id       INTEGER REFERENCES fuente(id)
+);
+
+CREATE TABLE traduccion (
+    id                  INTEGER PRIMARY KEY,
+    origen_id           TEXT NOT NULL REFERENCES acepcion(id),
+    destino_id          TEXT REFERENCES acepcion(id),
+    destino_lema_id     INTEGER REFERENCES lema(id),
+    categoria           TEXT NOT NULL CHECK (categoria IN ('directa','lexica','cultural')),
+    direccion           TEXT CHECK (direccion IN ('mas_amplia','mas_estrecha')),
+    registro_distinto   INTEGER NOT NULL DEFAULT 0 CHECK (registro_distinto IN (0, 1)),
+    estado              TEXT NOT NULL DEFAULT 'provisoria' CHECK (estado IN (
+                            'provisoria','confirmada','rechazada')),
+    origen              TEXT NOT NULL CHECK (origen IN (
+                            'fuente','heuristica','modelo','manual')),
+    fuente_id           INTEGER REFERENCES fuente(id),
+    generacion_id       INTEGER REFERENCES generacion(id),
+    CHECK (destino_id IS NOT NULL OR destino_lema_id IS NOT NULL),
+    CHECK (direccion IS NULL OR categoria = 'lexica'),
+    UNIQUE (origen_id, destino_id, destino_lema_id)
+);
+
+CREATE INDEX acepcion_cili ON acepcion (cili) WHERE cili IS NOT NULL;
+
+CREATE INDEX acepcion_lema ON acepcion (lema_id, orden);
+
+CREATE INDEX acepcion_origen_acepcion ON acepcion_origen (acepcion_id);
+
+CREATE INDEX ejemplo_acepcion ON ejemplo (acepcion_id);
+
+CREATE INDEX generacion_entidad ON generacion (entidad_id, tarea);
+
+CREATE INDEX lema_idioma_forma ON lema (idioma, forma);
+
+CREATE INDEX relacion_destino ON relacion (destino_id);
+
+CREATE INDEX traduccion_destino ON traduccion (destino_id);
+
+CREATE INDEX traduccion_origen ON traduccion (origen_id);
