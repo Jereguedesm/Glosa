@@ -1,0 +1,93 @@
+# Glosa
+
+Diccionario abierto español-inglés, indexado por acepción y depurado.
+
+Glosa toma el contenido de Wiktionary, lo ordena por **acepción** (no por palabra), le da a cada acepción un identificador propio y estable, enlaza sinónimos, antónimos y equivalencias entre idiomas acepción por acepción, y marca el ruido en vez de borrarlo. Está pensado para integrarse a [Tesela](https://github.com/Jereguedesm/Tesela) y para sumar más idiomas (alemán, portugués) sin rehacer nada.
+
+> **Estado:** esqueleto. Están el esquema de la base, los IDs, el motor de etapas reanudable, la línea de comandos, la detección de definiciones circulares y el export JSONL. La ingesta de Wiktionary y el resto de las etapas todavía no están implementados. Ver [Hoja de ruta](#hoja-de-ruta).
+
+## Qué lo distingue
+
+- **Una entrada por acepción.** "Banco" (asiento) y "banco" (entidad financiera) son entradas distintas, con sus propios sinónimos y traducciones.
+- **IDs opacos y fijos.** Cada acepción tiene un ID aleatorio de 8 caracteres (`k3x9m2qa`) que no cambia nunca y no se reutiliza, aunque la acepción se descarte. Un volcado nuevo de Wiktionary no renumera nada.
+- **Equivalencias con calidad explícita.** Cada traducción dice si es *directa* (mismo sentido), *léxica* (alcance más amplio o más estrecho) o *cultural* (función análoga en otra cultura), según las categorías de [OntoLex vartrans](https://www.w3.org/2016/05/ontolex/#translation-as-a-relation-between-senses). El cambio de registro se marca aparte. Siempre se busca un equivalente, aunque no sea perfecto.
+- **Definiciones en el idioma de cada palabra**, en español general. Los regionalismos y el registro son marcas descriptivas, no juicios.
+- **Depuración con criterios medibles.** Nada se borra: se marca con su motivo. Hay dos exports, *completo* y *curado*, y los criterios están documentados en [docs/depuracion.md](docs/depuracion.md).
+- **Circulares corregidas.** "Apabullante: que apabulla" se detecta por código y se reescribe con un modelo local, con cada texto generado marcado como tal.
+- **A prueba de cortes de luz.** SQLite en modo WAL, una transacción por entrada y etapas que retoman donde quedaron.
+
+## Uso
+
+Requiere Python 3.11 o superior.
+
+```bash
+git clone https://github.com/Jereguedesm/glosa
+cd glosa
+python -m venv .venv
+# Windows: .venv\Scripts\activate   ·   Linux/macOS: source .venv/bin/activate
+pip install -e ".[dev]"
+
+glosa init                         # crea data/work/glosa.db
+glosa status                       # estado de la base y de cada etapa
+glosa run --etapa circulares       # corre una etapa; si se corta, se vuelve a correr y retoma
+glosa export --nivel curado        # escribe data/out/glosa-curado-<versión>.jsonl
+pytest                             # tests
+```
+
+Comandos:
+
+| Comando | Qué hace |
+|---|---|
+| `glosa init` | Crea o migra la base y carga los idiomas de `config/idiomas.yaml`. |
+| `glosa ingest --fuente F --idioma I --archivo RUTA` | Ingiere un volcado ya descargado en `data/raw/` (*pendiente*). |
+| `glosa run --etapa X` | Corre una etapa. Opciones: `--limite N`, `--reintentar-errores`, `--sin-respaldo`. |
+| `glosa status` | Cuenta filas y muestra cuántas entidades hizo, falló o tiene pendientes cada etapa. |
+| `glosa export --nivel completo\|curado` | Exporta a JSONL (SQLite y el formato de Tesela llegan después). |
+| `glosa esquema --escribir` | Regenera `schema/schema.sql` desde las migraciones. |
+
+La base vive en `data/work/glosa.db` (o en `--db` / `$GLOSA_DB`). Tiene que estar en un disco local, fuera de carpetas sincronizadas como OneDrive o Dropbox.
+
+## Estructura
+
+```
+config/idiomas.yaml   idiomas, fuentes y umbrales: sumar un idioma empieza acá
+schema/schema.sql     esquema vigente (generado desde las migraciones)
+glosa/
+  ids.py              IDs aleatorios, únicos y nunca reutilizados
+  db.py               conexión (WAL), migraciones, transacciones, respaldos
+  config.py           lectura y validación de la configuración
+  migraciones/        cambios de esquema numerados
+  ingest/             kaikki (Wiktionary), frecuencias, WordNet
+  stages/             motor de etapas y una etapa por archivo
+  export/             JSONL; luego SQLite y Tesela
+prompts/              plantillas del modelo local, versionadas
+docs/                 modelo de datos, etapas, depuración, idiomas, decisiones
+tests/
+data/                 fuera de git: raw/, work/, out/
+```
+
+## Documentación
+
+- [Modelo de datos](docs/modelo-de-datos.md)
+- [Etapas del procesamiento](docs/etapas.md)
+- [Criterios de depuración](docs/depuracion.md)
+- [Cómo sumar un idioma](docs/sumar-un-idioma.md)
+- [Ingesta en la PC](docs/ingesta.md)
+- [Decisiones](docs/decisiones.md)
+
+## Hoja de ruta
+
+1. ~~Esqueleto: esquema, IDs, motor de etapas, CLI, tests.~~
+2. Ingesta de Wiktionary en español e inglés (kaikki.org) y de listas de frecuencia.
+3. Normalización, acepciones con ID, relaciones y traducciones.
+4. Frecuencia, circulares y depuración.
+5. Modelo local (Ollama): reescritura de circulares, ejemplos y confirmación de equivalencias.
+6. Revisión por muestras y primera publicación como Release.
+7. Integración en Tesela.
+
+## Licencias
+
+- **Código:** MIT ([LICENSE](LICENSE)).
+- **Datos:** CC BY-SA 4.0 ([LICENSE-DATA](LICENSE-DATA)), porque derivan de Wiktionary. Cada Release incluye su archivo de atribución con las fuentes, las fechas de volcado y las licencias.
+
+Los datos no se guardan en git: se publican como archivos adjuntos en los [Releases](https://github.com/Jereguedesm/glosa/releases).

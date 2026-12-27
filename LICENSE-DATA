@@ -1,0 +1,45 @@
+Licencia de los datos de Glosa
+==============================
+
+El código de este repositorio se publica bajo la licencia MIT (ver LICENSE).
+
+Los datos del diccionario (todo lo que se publica en los Releases: JSONL,
+SQLite y los archivos para Tesela) se publican bajo la licencia
+
+    Creative Commons Atribución-CompartirIgual 4.0 Internacional (CC BY-SA 4.0)
+    Resumen:      https://creativecommons.org/licenses/by-sa/4.0/deed.es
+    Texto legal:  https://creativecommons.org/licenses/by-sa/4.0/legalcode.es
+
+Motivo: los datos derivan principalmente de Wiktionary, cuyo contenido se
+distribuye bajo CC BY-SA. Una obra derivada debe mantener esa misma licencia.
+
+Atribución
+----------
+
+Glosa usa y transforma contenido de:
+
+- Wiktionary en español (https://es.wiktionary.org), por sus colaboradores,
+  CC BY-SA 4.0.
+- Wiktionary en inglés (https://en.wiktionary.org), por sus colaboradores,
+  CC BY-SA 4.0.
+- Extracciones de Wiktionary publicadas por kaikki.org (proyecto wiktextract),
+  derivadas de lo anterior y bajo la misma licencia.
+
+Cada Release incluye un archivo ATRIBUCION.md con la lista exacta de fuentes,
+fechas de volcado, licencias y sumas de verificación usadas para generarlo.
+Fuentes que se sumen después (listas de frecuencia, WordNets de otros idiomas)
+se agregan a esa lista con su propia licencia, y solo se incorporan si son
+compatibles con CC BY-SA 4.0.
+
+Contenido generado
+------------------
+
+Parte de las definiciones y ejemplos se reescribe o se genera con un modelo de
+lenguaje local. Ese contenido se publica bajo la misma licencia CC BY-SA 4.0 y
+queda marcado como generado en cada entrada (modelo y versión del prompt).
+
+Cómo atribuir Glosa
+-------------------
+
+    Glosa (https://github.com/Jereguedesm/glosa), datos bajo CC BY-SA 4.0,
+    derivados de Wiktionary y sus colaboradores.

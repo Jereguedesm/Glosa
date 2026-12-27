@@ -1,0 +1,31 @@
+# Datos: nunca en git. Los datos publicados viajan en Releases.
+data/*
+!data/README.md
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# SQLite fuera de data/ (por si acaso)
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+
+# Sistema y editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
