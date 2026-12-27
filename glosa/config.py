@@ -21,6 +21,25 @@ class ConfigError(ValueError):
     pass
 
 
+TIPOS_PATRON = ("flexion", "variante")
+
+
+def _patrones(codigo: str, bruto: Any) -> dict[str, list[str]]:
+    """Patrones de texto por tipo; cada uno captura la palabra de destino en 'lema'."""
+    patrones = dict(bruto or {})
+    for tipo, lista in patrones.items():
+        if tipo not in TIPOS_PATRON or not isinstance(lista, list):
+            raise ConfigError(f"{codigo}: patrones de '{tipo}' inválidos")
+        for p in lista:
+            try:
+                grupos = re.compile(p).groupindex
+            except (re.error, TypeError) as exc:
+                raise ConfigError(f"{codigo}: patrón inválido {p!r}: {exc}") from exc
+            if "lema" not in grupos:
+                raise ConfigError(f"{codigo}: el patrón {p!r} no captura 'lema'")
+    return patrones
+
+
 @dataclass(frozen=True)
 class Idioma:
     codigo: str
@@ -29,6 +48,8 @@ class Idioma:
     activo: bool
     fuentes: dict[str, dict[str, Any]] = field(default_factory=dict)
     umbrales: dict[str, Any] = field(default_factory=dict)
+    patrones: dict[str, list[str]] = field(default_factory=dict)
+    flexiones_etiquetadas: bool = False
 
 
 @dataclass(frozen=True)
@@ -70,6 +91,8 @@ def validar(datos: dict[str, Any]) -> Config:
             activo=bool(d.get("activo", True)),
             fuentes=dict(d.get("fuentes") or {}),
             umbrales=dict(d.get("umbrales") or {}),
+            patrones=_patrones(codigo, d.get("patrones")),
+            flexiones_etiquetadas=bool(d.get("flexiones_etiquetadas", False)),
         )
     pares = []
     for par in datos.get("pares") or []:

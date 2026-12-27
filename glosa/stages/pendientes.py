@@ -14,13 +14,6 @@ class _Pendiente(Etapa):
     entidades_sql = "SELECT id FROM acepcion ORDER BY id"
 
 
-class Normalizacion(_Pendiente):
-    nombre = "normalizacion"
-    descripcion = ("Limpia marcado wiki, unifica categorías (UPOS) y separa formas "
-                   "flexionadas de lemas.")
-    entidades_sql = "SELECT CAST(id AS TEXT) AS id FROM lema ORDER BY lema.id"
-
-
 class Acepciones(_Pendiente):
     nombre = "acepciones"
     descripcion = ("Crea las acepciones de cada volcado y les asigna ID, reusando el de "

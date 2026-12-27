@@ -38,6 +38,10 @@ def _entrada(conn: sqlite3.Connection, a: sqlite3.Row) -> dict:
         "idioma_def": a["idioma_def"],
         "cili": a["cili"],
         "origen": a["origen"],
+        "variantes": [f[0] for f in conn.execute(
+            "SELECT DISTINCT l.forma FROM forma f JOIN lema l ON l.id = f.lema_id"
+            " WHERE f.destino_lema_id = ? AND f.tipo = 'variante' ORDER BY l.forma",
+            (a["lema_id"],))],
         "marcas": _filas(conn, "SELECT tipo, valor FROM marca WHERE acepcion_id = ?"
                          " ORDER BY tipo, valor", (aid,)),
         "ejemplos": _filas(conn, "SELECT texto, origen FROM ejemplo WHERE acepcion_id = ?"

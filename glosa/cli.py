@@ -4,6 +4,7 @@
     glosa ingest --fuente F --idioma I --archivo RUTA
     glosa run --etapa X            corre una etapa (reanudable)
     glosa status                   estado de la base y de cada etapa
+    glosa dudosos --etapa X        lista para revisar lo que la etapa marcó
     glosa export --nivel N         exporta (completo o curado)
     glosa esquema [--escribir]     muestra o regenera schema/schema.sql
 """
@@ -11,6 +12,7 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import sys
 from pathlib import Path
 
@@ -23,7 +25,7 @@ CARPETA_RESPALDO = db.RAIZ / "data" / "work" / "respaldos"
 CARPETA_SALIDA = db.RAIZ / "data" / "out"
 FUENTES = ("kaikki", "frecuencia", "wordnet")
 TABLAS_STATUS = ("idioma", "fuente", "lema", "entrada_origen", "acepcion_candidata",
-                 "acepcion", "id_emitido", "relacion", "traduccion", "ejemplo",
+                 "forma", "acepcion", "id_emitido", "relacion", "traduccion", "ejemplo",
                  "depuracion", "generacion")
 
 
@@ -88,6 +90,7 @@ def cmd_run(args) -> int:
     except KeyError as exc:
         print(exc.args[0], file=sys.stderr)
         return 2
+    etapa.cfg = config.cargar(args.config)
 
     def avance(procesadas: int, errores: int) -> None:
         print(f"  {etapa.nombre}: {procesadas} hechas, {errores} con error", flush=True)
@@ -108,6 +111,30 @@ def cmd_run(args) -> int:
     if res.respaldo:
         print(f"Respaldo: {res.respaldo}")
     return 1 if res.errores else 0
+
+
+def cmd_dudosos(args) -> int:
+    """CSV con los lemas marcados 'revisar' por una etapa, y su conteo."""
+    conn = _abrir(args)
+    destino = Path(args.salida) if args.salida else (
+        CARPETA_SALIDA / f"dudosos-{args.etapa}.csv")
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    cuenta: dict[tuple[str, str], int] = {}
+    # utf-8-sig: para que Excel reconozca las tildes.
+    with open(destino, "w", encoding="utf-8-sig", newline="") as f:
+        escritor = csv.writer(f)
+        escritor.writerow(("idioma", "criterio", "palabra", "categoria", "detalle"))
+        for fila in conn.execute(
+            "SELECT l.idioma, d.criterio, l.forma, l.pos, d.detalle FROM depuracion d"
+            " JOIN lema l ON l.id = CAST(d.entidad_id AS INTEGER)"
+            " WHERE d.entidad = 'lema' AND d.efecto = 'revisar' AND d.etapa = ?"
+            " ORDER BY l.idioma, d.criterio, l.forma", (args.etapa,)):
+            escritor.writerow(tuple(fila))
+            cuenta[fila[0], fila[1]] = cuenta.get((fila[0], fila[1]), 0) + 1
+    for (idioma, criterio), n in cuenta.items():
+        print(f"  {idioma}  {criterio:<22} {n:>8}")
+    print(f"{sum(cuenta.values())} casos en {destino}.")
+    return 0
 
 
 def cmd_status(args) -> int:
@@ -180,6 +207,11 @@ def construir_parser() -> argparse.ArgumentParser:
     s.set_defaults(func=cmd_run)
 
     sub.add_parser("status", help="estado de la base y las etapas").set_defaults(func=cmd_status)
+
+    s = sub.add_parser("dudosos", help="lista los lemas que una etapa marcó para revisar")
+    s.add_argument("--etapa", required=True)
+    s.add_argument("--salida", help="archivo CSV (por defecto data/out/dudosos-<etapa>.csv)")
+    s.set_defaults(func=cmd_dudosos)
 
     s = sub.add_parser("export", help="exporta la base")
     s.add_argument("--nivel", choices=jsonl.NIVELES, default="completo")

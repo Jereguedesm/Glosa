@@ -26,7 +26,8 @@ CREATE TABLE acepcion_candidata (
     orden           INTEGER NOT NULL,   -- orden dentro de la entrada
     definicion      TEXT,
     idioma_def      TEXT NOT NULL REFERENCES idioma(codigo),
-    datos           TEXT NOT NULL,
+    datos           TEXT NOT NULL, clase TEXT
+    CHECK (clase IN ('propia','abreviatura','flexion','variante','vacia')),
     UNIQUE (fuente_id, clave),
     UNIQUE (entrada_id, orden)
 );
@@ -92,6 +93,14 @@ CREATE TABLE etapa_estado (
     detalle         TEXT,
     actualizado_en  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
     PRIMARY KEY (etapa, entidad_id)
+) WITHOUT ROWID;
+
+CREATE TABLE forma (
+    lema_id         INTEGER NOT NULL REFERENCES lema(id),
+    tipo            TEXT NOT NULL CHECK (tipo IN ('flexion','variante')),
+    destino_forma   TEXT NOT NULL,
+    destino_lema_id INTEGER REFERENCES lema(id),
+    PRIMARY KEY (lema_id, tipo, destino_forma)
 ) WITHOUT ROWID;
 
 CREATE TABLE frecuencia (
@@ -215,6 +224,8 @@ CREATE INDEX acepcion_origen_acepcion ON acepcion_origen (acepcion_id);
 CREATE INDEX ejemplo_acepcion ON ejemplo (acepcion_id);
 
 CREATE INDEX entrada_origen_lema ON entrada_origen (lema_id);
+
+CREATE INDEX forma_destino ON forma (destino_lema_id);
 
 CREATE INDEX generacion_entidad ON generacion (entidad_id, tarea);
 

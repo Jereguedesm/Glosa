@@ -32,6 +32,15 @@ idiomas:
         # Opcional: Multilingual Central Repository (MCR) para enlazar a CILI.
         nombre: por-definir
         licencia: por-definir
+    # Definiciones que solo remiten a otra palabra y la fuente no marca. Las usa
+    # la etapa normalizacion; 'lema' (y 'lema2') capturan la palabra de destino.
+    patrones:
+      flexion:
+        - '^(?:gerundio|participio|infinitivo)(?: irregular| pasado)* (?:de|del verbo) (?P<lema>\S+?)(?: o (?:de )?(?P<lema2>\S+?))?\.?(?:\s*[(,;:].*)?$'
+        - '^forma pronominal de (?P<lema>\S+?)\.?(?:\s*[(,;:].*)?$'
+        - '^(?:forma )?(?:plural|femenin[oa]|masculin[oa])(?: singular| plural)? de (?P<lema>.+?)\.?(?:\s*[(,;:].*)?$'
+      variante:
+        - '^(?:grafía|variante)(?: (?:alternativa|obsoleta|anticuada|antigua|poco usada|desusada|subestándar|informal|coloquial|rara|incorrecta|errónea|ortográfica))* de (?P<lema>.+?)\.?(?:\s*[(,;:].*)?$'
     umbrales:
       # Por debajo de este rango (o sin dato), una entrada técnica estrecha
       # puede marcarse 'frecuencia_nula'. Se calibra con la revisión.
@@ -53,6 +62,15 @@ idiomas:
         # Opcional: Open English WordNet, con enlaces a CILI.
         nombre: por-definir
         licencia: por-definir
+    # Esta edición etiqueta sus flexiones (plural, past...); un form_of sin esas
+    # etiquetas es un derivado o una variante, no una flexión.
+    flexiones_etiquetadas: true
+    patrones:
+      flexion:
+        - '^plural of (?P<lema>.+?)\.?$'
+      variante:
+        - '^(?!(?:an?|the) )(?:[\w-]+ ){0,4}(?:mis)?spelling of (?P<lema>.+?)\.?(?:\s*[(,;:].*)?$'
+        - '^(?:alternative|obsolete|archaic|dated|rare|nonstandard|elongated|apheretic)(?: letter-case)? form of (?P<lema>.+?)\.?(?:\s*[(,;:].*)?$'
     umbrales:
       rango_frecuencia_minimo: 200000
 

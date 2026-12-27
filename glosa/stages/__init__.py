@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from .base import Etapa, EtapaNoImplementada, Resultado, ejecutar
 from .circulares import Circulares
+from .normalizacion import Normalizacion
 from .pendientes import (
     Acepciones,
     Depuracion,
@@ -11,7 +12,6 @@ from .pendientes import (
     ModeloCirculares,
     ModeloEjemplos,
     ModeloEquivalencias,
-    Normalizacion,
     Relaciones,
     Traducciones,
 )
