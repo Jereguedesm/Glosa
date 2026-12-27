@@ -18,6 +18,19 @@ CREATE TABLE acepcion (
     creada_en       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 ) WITHOUT ROWID;
 
+CREATE TABLE acepcion_candidata (
+    id              INTEGER PRIMARY KEY,
+    entrada_id      INTEGER NOT NULL REFERENCES entrada_origen(id),
+    fuente_id       INTEGER NOT NULL REFERENCES fuente(id),
+    clave           TEXT NOT NULL,
+    orden           INTEGER NOT NULL,   -- orden dentro de la entrada
+    definicion      TEXT,
+    idioma_def      TEXT NOT NULL REFERENCES idioma(codigo),
+    datos           TEXT NOT NULL,
+    UNIQUE (fuente_id, clave),
+    UNIQUE (entrada_id, orden)
+);
+
 CREATE TABLE acepcion_origen (
     fuente_nombre   TEXT NOT NULL,     -- nombre lógico, estable entre volcados
     clave           TEXT NOT NULL,
@@ -58,6 +71,17 @@ CREATE TABLE ejemplo (
                         'fuente','modelo','manual')),
     fuente_id       INTEGER REFERENCES fuente(id),
     generacion_id   INTEGER REFERENCES generacion(id)
+);
+
+CREATE TABLE entrada_origen (
+    id              INTEGER PRIMARY KEY,
+    fuente_id       INTEGER NOT NULL REFERENCES fuente(id),
+    desplazamiento  INTEGER NOT NULL,   -- byte de la línea en el volcado sin comprimir
+    lema_id         INTEGER NOT NULL REFERENCES lema(id),
+    pos_fuente      TEXT NOT NULL,      -- categoría tal como la da la fuente
+    etimologia      TEXT,               -- n.º de etimología, si la fuente lo da
+    datos           TEXT NOT NULL,
+    UNIQUE (fuente_id, desplazamiento)
 );
 
 CREATE TABLE etapa_estado (
@@ -189,6 +213,8 @@ CREATE INDEX acepcion_lema ON acepcion (lema_id, orden);
 CREATE INDEX acepcion_origen_acepcion ON acepcion_origen (acepcion_id);
 
 CREATE INDEX ejemplo_acepcion ON ejemplo (acepcion_id);
+
+CREATE INDEX entrada_origen_lema ON entrada_origen (lema_id);
 
 CREATE INDEX generacion_entidad ON generacion (entidad_id, tarea);
 
