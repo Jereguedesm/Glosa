@@ -16,3 +16,5 @@ Registro de decisiones de diseño, con su motivo. Las nuevas van al final.
 12. **Licencias.** Código MIT; datos CC BY-SA 4.0 con atribución a Wiktionary.
 13. **Datos fuera de git.** `data/` está ignorado; los datos publicados viajan como archivos de los Releases.
 14. **Candidatas antes que acepciones.** La ingesta guarda lo leído en `entrada_origen` y `acepcion_candidata`, sin emitir IDs. Así las etapas siguientes se pueden rehacer sin releer el volcado, y ningún ID se emite para algo que la normalización todavía no miró.
+15. **Las formas no son entradas.** Conjugaciones, plurales y variantes gráficas salen del diccionario, pero se conservan en `forma` para poder buscar por ellas. Se decide con las marcas de la fuente y con patrones, sin modelo; una forma con significado propio se queda.
+16. **Varias entidades por transacción, solo si hace falta.** Con millones de lemas, confirmar a disco uno por uno tarda horas. `por_transaccion` los agrupa sin perder la garantía de que cada entidad quede entera o nada.

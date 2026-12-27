@@ -30,6 +30,9 @@ Lo que la ingesta lee de un volcado, casi crudo, antes de que la etapa `acepcion
 
 De cada volcado solo se cargan las entradas del idioma pedido: así las definiciones están en el idioma de la palabra.
 
+### forma
+Lleva de una forma a su entrada: "corrió" → "correr" (`flexion`), "setiembre" → "septiembre" (`variante`). `destino_forma` es lo que dice la fuente y `destino_lema_id`, la entrada que queda en el diccionario. Un lema que se queda también puede estar acá: "gafas" tiene entrada propia y además es plural de "gafa".
+
 ### id_emitido y acepcion
 La acepción es la unidad del diccionario. Su `id` es opaco: 8 caracteres del base32 de Crockford en minúscula (sin `i`, `l`, `o`, `u` para evitar confusiones), unos 1,1 billones de valores posibles. Se genera al azar, se inserta en `id_emitido` (clave primaria, así que no puede repetirse) y, si choca, se genera otro.
 
@@ -87,6 +90,7 @@ Una acepción por línea (los valores son ilustrativos):
   "etiqueta": "banco#asiento",
   "definicion": "Asiento largo y estrecho para varias personas.",
   "idioma_def": "es", "cili": "i58125", "origen": "fuente",
+  "variantes": [],
   "marcas": [{"tipo": "dominio", "valor": "mobiliario"}],
   "ejemplos": [{"texto": "Se sentaron en un banco de la plaza.", "origen": "fuente"}],
   "relaciones": [{"tipo": "sinonimo", "destino": "p7wq1zrc", "estado": "confirmada"}],

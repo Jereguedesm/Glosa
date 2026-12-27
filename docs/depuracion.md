@@ -16,8 +16,8 @@ Una regla de fondo: **la rareza sola nunca excluye**. Una palabra poco frecuente
 | Criterio | Efecto | Cuándo se aplica | Dato que lo mide |
 |---|---|---|---|
 | `sin_definicion` | excluir | La acepción no tiene definición utilizable tras la normalización. | definición vacía |
-| `forma_flexionada` | excluir | La entrada solo remite a otra forma ("plural de", "tercera persona de"). Se conserva el enlace al lema. | `tipo_entrada = forma_flexionada` o etiqueta *form-of* de la fuente |
-| `variante_ortografica` | excluir | Grafía alternativa que remite a una forma principal. Se conserva el enlace. | `tipo_entrada = variante` o etiqueta *alt-of* |
+| `forma_flexionada` | excluir | La entrada solo remite a otra forma ("plural de", "tercera persona de"). Se conserva el enlace al lema en la tabla `forma`. | etapa `normalizacion`: *form-of* de la fuente o patrón de texto |
+| `variante_ortografica` | excluir | Grafía alternativa que remite a una forma principal. Se conserva el enlace, y la entrada principal lista sus variantes. | etapa `normalizacion`: *alt-of* de la fuente o patrón de texto |
 | `nombre_propio` | excluir | Topónimos, antropónimos y marcas. | `pos = PROPN` |
 | `taxonomia` | excluir | Nombres científicos de especies o géneros sin uso fuera del dominio. | dominio biológico + forma binomial latina + frecuencia sin dato |
 | `tecnicismo_estrecho` | excluir | Jerga de un dominio especializado sin uso general. | marca de dominio de la lista de dominios estrechos + rango por debajo de `rango_frecuencia_minimo` (o sin dato) |
@@ -25,6 +25,8 @@ Una regla de fondo: **la rareza sola nunca excluye**. Una palabra poco frecuente
 | `definicion_circular` | revisar | La definición contiene el lema o su raíz. | heurística de la etapa `circulares` |
 | `relacion_ambigua` | revisar | Hay relaciones de la fuente que no se pudieron asignar a una acepción. | filas en `relacion_sin_resolver` |
 | `equivalencia_dudosa` | revisar | La categoría de la equivalencia es provisoria y el modelo no la pudo confirmar. | `traduccion.estado = provisoria` tras la etapa del modelo |
+
+La etapa `normalizacion` agrega otros criterios con efecto `revisar`; están en [etapas.md](etapas.md).
 
 Las marcas de `uso` (arcaico, desusado, poco usado) y de `registro` (coloquial, vulgar) **no** excluyen: son información para quien consulta.
 

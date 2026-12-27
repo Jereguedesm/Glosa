@@ -5,7 +5,7 @@ El procesamiento es una cadena de etapas que se corren de a una con `glosa run -
 ## Cómo funciona el motor
 
 - Cada etapa declara qué entidades le corresponden (acepciones o lemas) y qué hace con cada una.
-- Cada entidad se procesa en **una transacción** que también escribe su fila en `etapa_estado`. Si se corta la luz, la entidad quedó hecha entera o no quedó nada.
+- Cada entidad se procesa en **una transacción** que también escribe su fila en `etapa_estado`. Si se corta la luz, la entidad quedó hecha entera o no quedó nada. Una etapa de millones de entidades cortas puede agrupar varias por transacción (`por_transaccion`), cada una en su SAVEPOINT: un corte solo obliga a rehacer el último grupo.
 - **Reanudación:** `glosa run` solo toma las entidades que no tienen fila en `etapa_estado` para la versión actual de la etapa. Volver a correr después de un corte retoma por la siguiente pendiente.
 - **Idempotencia:** procesar dos veces una entidad da el mismo resultado. Las etapas usan upserts.
 - **Versiones:** cada etapa tiene una `version`. Cambiar la lógica de una etapa (o el prompt, en las del modelo) obliga a subir la versión, y eso hace que se reprocese todo con la lógica nueva.
@@ -18,7 +18,7 @@ El procesamiento es una cadena de etapas que se corren de a una con `glosa run -
 | # | Etapa | Estado | Qué hace |
 |---|---|---|---|
 | — | `ingest` (comando aparte) | **implementada** para kaikki | Lee los volcados de `data/raw/`, registra la fuente (sha256 y fecha) y carga lemas y acepciones candidatas con su clave de origen. Confirma por lotes, junto con el desplazamiento leído, y retoma desde ahí. |
-| 1 | `normalizacion` | pendiente | Limpia marcado wiki, mapea categorías a UPOS y separa las formas flexionadas ("corrieron") de los lemas. |
+| 1 | `normalizacion` | **implementada** | Separa las formas flexionadas ("corrieron") y las variantes ("setiembre") de los lemas. Pendiente: limpiar los pocos restos de marcado wiki. |
 | 2 | `acepciones` | pendiente | Asigna ID a cada acepción, reusando el de `acepcion_origen` si ya existía. |
 | 3 | `relaciones` | pendiente | Asigna sinónimos, antónimos e hiperónimos a acepciones. Los que la fuente da a nivel de palabra se asignan comparando definiciones; lo ambiguo va a `relacion_sin_resolver`. |
 | 4 | `traducciones` | pendiente | Engancha cada fila de las tablas de traducción de en.wiktionary a la acepción correcta usando su glosa, con categoría provisoria. |
@@ -30,6 +30,30 @@ El procesamiento es una cadena de etapas que se corren de a una con `glosa run -
 | 10 | `modelo_equivalencias` | pendiente | Modelo local: confirma o corrige la categoría de cada equivalencia. |
 | — | revisión | pendiente | Muestras aleatorias por etapa para revisión humana; la tasa de error decide si un prompt o una heurística sirve. |
 | — | publicación | pendiente | Export completo y curado en JSONL, SQLite y el formato de Tesela, subidos como Release con atribución. |
+
+## Separación de formas y variantes
+
+Con reglas, sin modelo. Cada acepción candidata recibe una clase (`propia`, `abreviatura`, `flexion`, `variante` o `vacia`) y la decisión se toma por lema:
+
+- Si todas sus acepciones son flexiones o variantes, el lema se marca `excluir` y queda en la tabla `forma`, apuntando a su entrada. Si el destino también es una forma, se sigue la cadena ("colours" → "colour" → "color").
+- Si alguna acepción define algo, el lema se queda ("gafas", "cansado" como adjetivo).
+
+La clase sale de los campos `form_of` y `alt_of` de la fuente y de sus etiquetas: en inglés, `form_of` también cubre derivados ("agent noun of evaluate"), que se quedan, y variantes ("rare form of") (`flexiones_etiquetadas` en la configuración). Donde faltan, de los patrones de texto de `config/idiomas.yaml` ("Grafía obsoleta de tío"), que solo valen si la palabra de destino está en la base. Las siglas y los acortamientos se quedan, y también los diminutivos, aumentativos y superlativos, que son palabras derivadas.
+
+Cuál de dos variantes es la principal lo decide la fuente. Si dos entradas solo remiten una a la otra, no se excluye ninguna.
+
+Lo que las reglas no resuelven se marca `revisar`, y `glosa dudosos --etapa normalizacion` lo lista:
+
+| Criterio | Qué es | Mientras tanto |
+|---|---|---|
+| `forma_sin_lema` | Flexión de una palabra que no está en la base. | se excluye |
+| `variante_sin_lema` | Variante de una palabra que no está en la base. | se queda |
+| `ciclo_de_formas` | Entradas que solo remiten una a otra. | se quedan |
+| `forma_con_definicion` | Marcada como forma, pero con texto propio. | se queda |
+| `marca_sin_destino` | Marcada como forma, sin decir de qué palabra. | se queda |
+| `posible_forma` | El texto parece de forma, pero no hay destino claro. | se queda |
+
+Pendiente: un volcado nuevo que agregue acepciones a un lema ya procesado no lo vuelve a poner en la cola; hay que subir la versión de la etapa.
 
 ## Detección de circulares
 

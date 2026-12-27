@@ -33,7 +33,9 @@ Glosa no tiene nada fijado para un idioma en particular: lemas, acepciones, rela
 
 6. **Enlazar por CILI.** Si el idioma tiene un WordNet enlazado al Collaborative Interlingual Index (OdeNet para alemán, OpenWordnet-PT para portugués), la ingesta de WordNet completa `acepcion.cili`. Dos acepciones de idiomas distintos con el mismo CILI son candidatas a equivalencia directa, lo que complementa las tablas de traducción de Wiktionary.
 
-7. **Revisar las heurísticas.** Las que dependen de la forma de las palabras (como la detección de circulares) se probaron con español e inglés. Antes de dar por buena una etapa en un idioma nuevo, revisar una muestra.
+7. **Escribir los patrones de texto** (`patrones` en `config/idiomas.yaml`) si la edición de Wiktionary de ese idioma no marca todas las formas y variantes. Las que ya vienen con `form_of` o `alt_of` no los necesitan.
+
+8. **Revisar las heurísticas.** Las que dependen de la forma de las palabras (como la detección de circulares) se probaron con español e inglés. Antes de dar por buena una etapa en un idioma nuevo, revisar una muestra.
 
 ## Qué no hace falta tocar
 
