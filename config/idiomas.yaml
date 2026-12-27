@@ -18,7 +18,7 @@ idiomas:
         # Extracción de es.wiktionary hecha por wiktextract y publicada por
         # kaikki.org. Definiciones en español.
         nombre: kaikki-es-wiktionary
-        url: https://kaikki.org/   # completar con la página exacta del volcado
+        url: https://kaikki.org/eswiktionary/rawdata.html
         licencia: CC BY-SA 4.0
       wiktionary_traducciones:
         # Las tablas de traducción más completas para español están en
@@ -44,7 +44,7 @@ idiomas:
     fuentes:
       wiktionary:
         nombre: kaikki-en-wiktionary
-        url: https://kaikki.org/   # completar con la página exacta del volcado
+        url: https://kaikki.org/dictionary/rawdata.html
         licencia: CC BY-SA 4.0
       frecuencia:
         nombre: por-definir

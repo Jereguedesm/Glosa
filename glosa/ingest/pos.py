@@ -12,6 +12,7 @@ from __future__ import annotations
 WIKTEXTRACT_A_UPOS: dict[str, tuple[str, str]] = {
     "noun": ("NOUN", "palabra"),
     "verb": ("VERB", "palabra"),
+    "participle": ("VERB", "palabra"),
     "adj": ("ADJ", "palabra"),
     "adv": ("ADV", "palabra"),
     "pron": ("PRON", "palabra"),

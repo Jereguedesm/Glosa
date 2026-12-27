@@ -16,13 +16,15 @@ from pathlib import Path
 
 from . import __version__, config, db, stages
 from .export import jsonl
+from .ingest.kaikki import IngestaError
 
 ESQUEMA = db.RAIZ / "schema" / "schema.sql"
 CARPETA_RESPALDO = db.RAIZ / "data" / "work" / "respaldos"
 CARPETA_SALIDA = db.RAIZ / "data" / "out"
 FUENTES = ("kaikki", "frecuencia", "wordnet")
-TABLAS_STATUS = ("idioma", "fuente", "lema", "acepcion", "id_emitido", "relacion",
-                 "traduccion", "ejemplo", "depuracion", "generacion")
+TABLAS_STATUS = ("idioma", "fuente", "lema", "entrada_origen", "acepcion_candidata",
+                 "acepcion", "id_emitido", "relacion", "traduccion", "ejemplo",
+                 "depuracion", "generacion")
 
 
 def _abrir(args) -> "db.sqlite3.Connection":
@@ -42,8 +44,8 @@ def cmd_init(args) -> int:
 def cmd_ingest(args) -> int:
     conn = _abrir(args)
     if args.fuente == "kaikki":
-        from .ingest import kaikki as modulo
-    elif args.fuente == "frecuencia":
+        return _ingest_kaikki(conn, args)
+    if args.fuente == "frecuencia":
         from .ingest import frecuencia as modulo
     else:
         from .ingest import wordnet as modulo
@@ -54,6 +56,29 @@ def cmd_ingest(args) -> int:
         return 2
     print(f"Ingeridas {n} entradas.")
     return 0
+
+
+def _ingest_kaikki(conn, args) -> int:
+    from .ingest import kaikki
+
+    def avance(e: kaikki.Estado) -> None:
+        print(f"  {e.lineas} líneas leídas, {e.entradas} entradas, {e.candidatas} acepciones,"
+              f" {e.errores} con error", flush=True)
+
+    try:
+        est = kaikki.ingerir(conn, Path(args.archivo), args.idioma, cfg=config.cargar(args.config),
+                             fecha=args.fecha, limite=args.limite, al_avanzar=avance)
+    except IngestaError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 2
+    print(f"Ingesta {'completa' if est.completa else 'parcial (volver a correr para seguir)'}: "
+          f"{est.entradas} entradas, {est.candidatas} acepciones candidatas, "
+          f"{est.errores} con error.")
+    for detalle in est.detalle_errores:
+        print(f"  {detalle}", file=sys.stderr)
+    if est.completa and not args.sin_respaldo:
+        print(f"Respaldo: {db.respaldar(conn, CARPETA_RESPALDO, f'ingest-{args.idioma}')}")
+    return 1 if est.errores else 0
 
 
 def cmd_run(args) -> int:
@@ -91,7 +116,7 @@ def cmd_status(args) -> int:
     print("\nTablas:")
     for t in TABLAS_STATUS:
         n = conn.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
-        print(f"  {t:<12} {n:>10}")
+        print(f"  {t:<18} {n:>10}")
     print("\nEtapas:")
     for clase in stages.ORDEN:
         etapa = clase()
@@ -141,7 +166,10 @@ def construir_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("ingest", help="ingiere una fuente descargada en data/raw/")
     s.add_argument("--fuente", choices=FUENTES, required=True)
     s.add_argument("--idioma", required=True)
-    s.add_argument("--archivo", required=True)
+    s.add_argument("--archivo", required=True, help=".jsonl o .jsonl.gz")
+    s.add_argument("--fecha", help="fecha del volcado (por defecto, la del nombre del archivo)")
+    s.add_argument("--limite", type=int, help="leer como máximo N líneas en esta corrida")
+    s.add_argument("--sin-respaldo", action="store_true", help="no copiar la base al terminar")
     s.set_defaults(func=cmd_ingest)
 
     s = sub.add_parser("run", help="corre una etapa; retoma donde quedó")

@@ -37,11 +37,12 @@ def test_cli_init_status_run(tmp_path, capsys):
     assert cli.main(["--db", base, "run", "--etapa", "no_existe"]) == 2
 
 
-def test_cli_ingest_sin_implementar(tmp_path):
+def test_cli_ingest_sin_implementar_o_sin_archivo(tmp_path):
     base = str(tmp_path / "g.db")
-    r = cli.main(["--db", base, "ingest", "--fuente", "kaikki", "--idioma", "es",
-                  "--archivo", str(tmp_path / "x.jsonl")])
-    assert r == 2
+    for fuente in ("frecuencia", "wordnet", "kaikki"):
+        r = cli.main(["--db", base, "ingest", "--fuente", fuente, "--idioma", "es",
+                      "--archivo", str(tmp_path / "x.jsonl")])
+        assert r == 2
 
 
 def test_pos_mapeo():
