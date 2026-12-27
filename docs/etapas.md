@@ -17,7 +17,7 @@ El procesamiento es una cadena de etapas que se corren de a una con `glosa run -
 
 | # | Etapa | Estado | Qué hace |
 |---|---|---|---|
-| — | `ingest` (comando aparte) | pendiente | Lee los volcados de `data/raw/`, registra la fuente (sha256 y fecha) y carga lemas y acepciones candidatas con su clave de origen. |
+| — | `ingest` (comando aparte) | **implementada** para kaikki | Lee los volcados de `data/raw/`, registra la fuente (sha256 y fecha) y carga lemas y acepciones candidatas con su clave de origen. Confirma por lotes, junto con el desplazamiento leído, y retoma desde ahí. |
 | 1 | `normalizacion` | pendiente | Limpia marcado wiki, mapea categorías a UPOS y separa las formas flexionadas ("corrieron") de los lemas. |
 | 2 | `acepciones` | pendiente | Asigna ID a cada acepción, reusando el de `acepcion_origen` si ya existía. |
 | 3 | `relaciones` | pendiente | Asigna sinónimos, antónimos e hiperónimos a acepciones. Los que la fuente da a nivel de palabra se asignan comparando definiciones; lo ambiguo va a `relacion_sin_resolver`. |

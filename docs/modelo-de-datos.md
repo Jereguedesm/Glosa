@@ -11,6 +11,7 @@ fuente ─┘                     ├─ relacion (acepción → acepción, mism
                               ├─ traduccion (acepción → acepción u otro lema, entre idiomas)
 id_emitido ───────────────────┤
 acepcion_origen ──────────────┘
+entrada_origen ─── acepcion_candidata (lo leído del volcado, todavía sin ID)
 frecuencia (por lema) · depuracion (marcas) · generacion (salidas del modelo)
 etapa_estado · corrida (control del procesamiento)
 ```
@@ -24,6 +25,11 @@ Cada volcado o lista que entra a la base: nombre lógico (estable entre volcados
 ### lema
 Forma canónica + idioma + categoría gramatical (`pos`) + tipo de entrada. `pos` usa las etiquetas UPOS de Universal Dependencies, comunes a todos los idiomas. Lo que UPOS no distingue va en `tipo_entrada`: `palabra`, `locucion`, `afijo`, `abreviatura`, `sigla`, `simbolo`, `forma_flexionada`, `variante`, `otro`. La correspondencia desde wiktextract está en `glosa/ingest/pos.py`.
 
+### entrada_origen y acepcion_candidata
+Lo que la ingesta lee de un volcado, casi crudo, antes de que la etapa `acepciones` emita IDs. `entrada_origen` es una entrada de la fuente (palabra, categoría y etimología) con sus relaciones a nivel de palabra y sus traducciones a idiomas activos. `acepcion_candidata` es cada acepción de esa entrada, con su clave de origen, su definición (la glosa más específica; la lista completa queda en `datos`), etiquetas y ejemplos. `datos` es JSON con los nombres de campo de wiktextract.
+
+De cada volcado solo se cargan las entradas del idioma pedido: así las definiciones están en el idioma de la palabra.
+
 ### id_emitido y acepcion
 La acepción es la unidad del diccionario. Su `id` es opaco: 8 caracteres del base32 de Crockford en minúscula (sin `i`, `l`, `o`, `u` para evitar confusiones), unos 1,1 billones de valores posibles. Se genera al azar, se inserta en `id_emitido` (clave primaria, así que no puede repetirse) y, si choca, se genera otro.
 
@@ -34,7 +40,7 @@ Campos de la acepción: lema, orden dentro del lema, `etiqueta` (nombre legible 
 ### acepcion_origen
 Asocia la clave de una acepción en su fuente con su ID de Glosa. Es lo que permite procesar un volcado nuevo sin renumerar: antes de emitir un ID, la etapa `acepciones` busca la clave y, si existe, reusa el ID.
 
-Clave propuesta para Wiktionary: `<palabra>|<pos>|<n.º de etimología>|<senseid>`, y si la fuente no trae `senseid`, un hash de la glosa normalizada. La clave usa el nombre lógico de la fuente, no el ID del volcado, para sobrevivir entre volcados. Si una acepción de la fuente cambia de redacción y su hash cambia, la etapa intenta emparejarla por similitud con la anterior antes de emitir un ID nuevo; lo que no se pueda emparejar con seguridad se marca para revisar.
+Clave para Wiktionary: `<palabra>|<pos>|<n.º de etimología>|<senseid>`, y si la fuente no trae `senseid`, un hash de la glosa normalizada. Si el `senseid` se repite dentro de la entrada (las subacepciones heredan el de la principal), se le agrega ese hash, para que la clave no dependa del orden. Las que aun así se repiten, porque la glosa es idéntica, llevan `~2`, `~3`... La clave usa el nombre lógico de la fuente, no el ID del volcado, para sobrevivir entre volcados. Si una acepción de la fuente cambia de redacción y su hash cambia, la etapa intenta emparejarla por similitud con la anterior antes de emitir un ID nuevo; lo que no se pueda emparejar con seguridad se marca para revisar.
 
 ### marca
 Marcas descriptivas de una acepción: `region` (`AR`, `ES`, `MX`...), `registro` (`coloquial`, `formal`, `vulgar`...), `dominio` (`medicina`, `derecho`...) y `uso` (`arcaico`, `desusado`, `poco usado`...). Describen, no juzgan: ninguna marca excluye una acepción por sí sola.

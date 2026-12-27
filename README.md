@@ -4,7 +4,7 @@ Diccionario abierto español-inglés, indexado por acepción y depurado.
 
 Glosa toma el contenido de Wiktionary, lo ordena por **acepción** (no por palabra), le da a cada acepción un identificador propio y estable, enlaza sinónimos, antónimos y equivalencias entre idiomas acepción por acepción, y marca el ruido en vez de borrarlo. Está pensado para integrarse a [Tesela](https://github.com/Jereguedesm/Tesela) y para sumar más idiomas (alemán, portugués) sin rehacer nada.
 
-> **Estado:** esqueleto. Están el esquema de la base, los IDs, el motor de etapas reanudable, la línea de comandos, la detección de definiciones circulares y el export JSONL. La ingesta de Wiktionary y el resto de las etapas todavía no están implementados. Ver [Hoja de ruta](#hoja-de-ruta).
+> **Estado:** esqueleto. Están el esquema de la base, los IDs, el motor de etapas reanudable, la línea de comandos, la ingesta de Wiktionary, la detección de definiciones circulares y el export JSONL. El resto de las etapas todavía no está implementado. Ver [Hoja de ruta](#hoja-de-ruta).
 
 ## Qué lo distingue
 
@@ -39,7 +39,7 @@ Comandos:
 | Comando | Qué hace |
 |---|---|
 | `glosa init` | Crea o migra la base y carga los idiomas de `config/idiomas.yaml`. |
-| `glosa ingest --fuente F --idioma I --archivo RUTA` | Ingiere un volcado ya descargado en `data/raw/` (*pendiente*). |
+| `glosa ingest --fuente F --idioma I --archivo RUTA` | Ingiere un volcado ya descargado en `data/raw/` (`.jsonl` o `.jsonl.gz`); si se corta, retoma. Por ahora solo `kaikki`; `frecuencia` y `wordnet` están pendientes. Opciones: `--fecha`, `--limite N` (líneas), `--sin-respaldo`. |
 | `glosa run --etapa X` | Corre una etapa. Opciones: `--limite N`, `--reintentar-errores`, `--sin-respaldo`. |
 | `glosa status` | Cuenta filas y muestra cuántas entidades hizo, falló o tiene pendientes cada etapa. |
 | `glosa export --nivel completo\|curado` | Exporta a JSONL (SQLite y el formato de Tesela llegan después). |
@@ -78,7 +78,7 @@ data/                 fuera de git: raw/, work/, out/
 ## Hoja de ruta
 
 1. ~~Esqueleto: esquema, IDs, motor de etapas, CLI, tests.~~
-2. Ingesta de Wiktionary en español e inglés (kaikki.org) y de listas de frecuencia.
+2. ~~Ingesta de Wiktionary en español e inglés (kaikki.org)~~ y de listas de frecuencia.
 3. Normalización, acepciones con ID, relaciones y traducciones.
 4. Frecuencia, circulares y depuración.
 5. Modelo local (Ollama): reescritura de circulares, ejemplos y confirmación de equivalencias.

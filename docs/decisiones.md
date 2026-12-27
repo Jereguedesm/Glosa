@@ -15,3 +15,4 @@ Registro de decisiones de diseño, con su motivo. Las nuevas van al final.
 11. **Modelo local acotado.** Un modelo de ~8B en Ollama solo para reescribir circulares, escribir ejemplos y confirmar equivalencias, con JSON validado y todo lo generado marcado. Nunca pisa un dato de la fuente.
 12. **Licencias.** Código MIT; datos CC BY-SA 4.0 con atribución a Wiktionary.
 13. **Datos fuera de git.** `data/` está ignorado; los datos publicados viajan como archivos de los Releases.
+14. **Candidatas antes que acepciones.** La ingesta guarda lo leído en `entrada_origen` y `acepcion_candidata`, sin emitir IDs. Así las etapas siguientes se pueden rehacer sin releer el volcado, y ningún ID se emite para algo que la normalización todavía no miró.

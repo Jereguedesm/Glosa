@@ -38,6 +38,7 @@ Etapas, en orden: `normalizacion`, `acepciones`, `relaciones`, `traducciones`, `
 - `idioma`: idiomas activos (código ISO 639).
 - `fuente`: cada volcado, con licencia, fecha y sha256.
 - `lema`: forma + idioma + UPOS + tipo de entrada.
+- `entrada_origen`, `acepcion_candidata`: lo leído del volcado, todavía sin ID.
 - `id_emitido`: todo ID emitido, para siempre.
 - `acepcion`: ID opaco, lema, definición, idioma de la definición, enlace CILI, origen.
 - `acepcion_origen`: clave de la acepción en la fuente → ID de Glosa.
