@@ -46,6 +46,10 @@ idiomas:
       # puede marcarse 'frecuencia_nula'. Se calibra con la revisión.
       rango_frecuencia_minimo: 200000
 
+    # Palabras muy usadas que delatan el idioma de un texto generado. Entre comillas
+    # por YAML (no, on). Solo las que no existen en los otros idiomas activos.
+    palabras_distintivas: ["que", "de", "del", "la", "las", "el", "los", "una", "un", "para", "por", "con", "en", "se", "su", "como"]
+
   en:
     nombre: inglés
     iso639_3: eng
@@ -73,6 +77,8 @@ idiomas:
         - '^(?:alternative|obsolete|archaic|dated|rare|nonstandard|elongated|apheretic)(?: letter-case)? form of (?P<lema>.+?)\.?(?:\s*[(,;:].*)?$'
     umbrales:
       rango_frecuencia_minimo: 200000
+
+    palabras_distintivas: ["the", "of", "or", "to", "that", "with", "which", "is", "an", "and", "in", "by", "from", "who", "for", "being"]
 
   # Ejemplos de idiomas futuros (desactivados):
   # de:

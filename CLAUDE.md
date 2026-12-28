@@ -9,7 +9,7 @@ Glosa es un diccionario abierto español-inglés indexado por acepción. Este ar
 3. **Etapas idempotentes y reanudables.** Cada etapa procesa una entidad por transacción con el motor de `glosa/stages/base.py` (o un grupo, con un SAVEPOINT por entidad, si declara `por_transaccion`). Procesar dos veces debe dar lo mismo: upserts, no inserts ciegos. Si cambia la lógica de una etapa, subir su `version`.
 4. **Esquema solo por migración.** Un cambio de esquema es un archivo nuevo `glosa/migraciones/NNNN_nombre.sql` (numeración seguida). Después, `glosa esquema --escribir` y commitear `schema/schema.sql`. Nunca editar una migración ya publicada.
 5. **Lo generado no pisa la fuente.** Toda salida del modelo local va a `generacion` con modelo y versión del prompt, pasa controles automáticos y se marca `origen = 'modelo'`. Un dato de Wiktionary nunca se sobrescribe con texto generado.
-6. **Prompts versionados.** Un prompt es `prompts/<tarea>@<versión>.md`. Cambiar un prompt = versión nueva, nunca editar la anterior.
+6. **Prompts versionados.** Un prompt es `prompts/<tarea>@<versión>.<idioma>.md`. Cambiar un prompt = versión nueva, nunca editar la anterior.
 7. **Nada específico de un idioma en el código.** Lo propio de cada idioma va en `config/idiomas.yaml`. Categorías gramaticales en UPOS; códigos de idioma ISO 639.
 8. **Neutralidad.** Definiciones en español general. Región y registro como marcas descriptivas (`marca`), nunca como juicio. Los criterios de depuración son medibles (`docs/depuracion.md`), no de gusto.
 9. **Nada de `data/` en git.** Volcados, bases y exports quedan fuera. Los datos se publican en Releases.
