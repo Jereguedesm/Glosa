@@ -13,8 +13,66 @@ Glosa toma el contenido de Wiktionary, lo ordena por **acepción** (no por palab
 - **Equivalencias con calidad explícita.** Cada traducción dice si es *directa* (mismo sentido), *léxica* (alcance más amplio o más estrecho) o *cultural* (función análoga en otra cultura), según las categorías de [OntoLex vartrans](https://www.w3.org/2016/05/ontolex/#translation-as-a-relation-between-senses). El cambio de registro se marca aparte. Siempre se busca un equivalente, aunque no sea perfecto.
 - **Definiciones en el idioma de cada palabra**, en español general. Los regionalismos y el registro son marcas descriptivas, no juicios.
 - **Depuración con criterios medibles.** Nada se borra: se marca con su motivo. Hay dos exports, *completo* y *curado*, y los criterios están documentados en [docs/depuracion.md](docs/depuracion.md).
-- **Circulares corregidas.** "Apabullante: que apabulla" se detecta por código y se reescribe con un modelo local, con cada texto generado marcado como tal.
+- **Circulares enlazadas.** "Apabullante: que apabulla" se detecta por código y se enlaza a la definición de "apabullar". Las que no llevan a ninguna explicación quedan marcadas para revisar.
 - **A prueba de cortes de luz.** SQLite en modo WAL, una transacción por entrada y etapas que retoman donde quedaron.
+
+## Calidad de los datos
+
+> **Glosa es un trabajo en curso y tiene errores.** Los ejemplos y las equivalencias que escribió un modelo de lenguaje no fueron revisados por personas. En una muestra al azar, cerca de 1 de cada 5 estaba mal. No los uses como única referencia.
+
+*Cifras del 28/12/2026, con las equivalencias todavía en proceso. Se actualizan al terminar la corrida y después de la revisión.*
+
+### Qué viene de cada lado
+
+| Contenido | Origen | Cantidad |
+|---|---|---|
+| Acepciones y sus definiciones | Wiktionary, sin modelo | 1.308.554 (5.924 sin definición) |
+| Ejemplos de la fuente | Wiktionary, sin modelo | 719.705 |
+| Ejemplos generados, solo para acepciones de verbos que no tenían | Modelo | 53.712 |
+| Equivalencias por código, cuando las dos entradas tienen una sola acepción y se citan entre sí | Wiktionary, con una regla | 3.328 |
+| Equivalencias que decide el modelo: el par de palabras viene de Wiktionary; el modelo elige qué acepciones se corresponden y de qué tipo es la equivalencia | Wiktionary + modelo | 98.997 pares, 21.750 procesados |
+
+Todo lo que hizo el modelo lleva `origen = 'modelo'`, así que se puede filtrar, y nunca pisa un dato de la fuente. Los errores propios de Wiktionary también pasan a Glosa: no los medimos.
+
+**Modelo:** `qwen3.5:9b` (9.000 millones de parámetros, cuantización Q4_K_M, compilación `56671c2ab938`, licencia Apache 2.0), en una PC con Ollama 0.40.26 y temperatura 0,2. Las consignas están en [`prompts/`](prompts/): `ejemplo@1` y `equivalencia@3`.
+
+### Medido por los controles automáticos
+
+Cubre todas las respuestas, no una muestra. Una respuesta rechazada se reintenta una vez y no se publica.
+
+| | Ejemplos (terminado) | Equivalencias (parcial) |
+|---|---|---|
+| Entradas procesadas | 56.672 | 21.750 de 98.997 |
+| Respuestas del modelo | 60.262 | 21.764 |
+| Respuestas rechazadas | 6.550 (10,9 %) | 23 (0,1 %) |
+| Entradas sin resultado válido | 2.957 (5,2 %) | 9 (menos del 0,1 %) |
+| Respuestas cortadas | 3 | 0 |
+
+- **Motivos de rechazo en los ejemplos:** no usa el verbo pedido (3.505), usa otro parecido (2.924), otro idioma (67), muy largo (41), muy corto (13).
+- **Motivo de rechazo en las equivalencias:** elige una acepción que no existe (los 23).
+- **Pares que el modelo descartó** por no ver correspondencia: 2.951 (13,6 % de las respuestas válidas).
+- **Definiciones circulares sin resolver:** 2.637, marcadas para revisar.
+
+Estos controles miran la forma. **No detectan un ejemplo con el sentido equivocado ni una equivalencia entre acepciones que no se corresponden.**
+
+### Estimado con una muestra al azar
+
+La revisión la hizo Claude, un modelo de IA, y no una persona. Vale como orientación.
+
+| Muestra | Bien | Dudosas | Mal | Margen de «mal» (95 %) |
+|---|---|---|---|---|
+| 60 ejemplos (30 en español, 30 en inglés) | 41 (68 %) | 9 (15 %) | 10 (17 %) | 9 a 28 % |
+| 60 equivalencias, de las primeras 21.740 | 37 (62 %) | 10 (17 %) | 13 (22 %) | 13 a 34 % |
+
+- **Errores típicos en los ejemplos:** otro sentido del verbo, el verbo usado como sustantivo («his bonus on *piffle*») o mal conjugado («discordan»).
+- **Errores típicos en las equivalencias:** palabras bien traducidas pero con la acepción equivocada. Por ejemplo, *foundation* (maquillaje) quedó unida a «base» de un enchufe.
+- **Sesgo:** las equivalencias se procesan de lo más usado a lo más raro. Esta muestra solo cubre palabras comunes, que tienen más acepciones para confundir.
+
+### Todavía sin medir
+
+- La calidad de las equivalencias de palabras menos comunes.
+- Los errores que ya traen las definiciones y traducciones de Wiktionary.
+- Una revisión hecha por personas, pendiente antes de la primera versión estable.
 
 ## Uso
 
