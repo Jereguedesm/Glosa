@@ -28,7 +28,7 @@ ESQUEMA = db.RAIZ / "schema" / "schema.sql"
 CARPETA_RESPALDO = db.RAIZ / "data" / "work" / "respaldos"
 CARPETA_TRABAJO = db.RAIZ / "data" / "work"
 CARPETA_SALIDA = db.RAIZ / "data" / "out"
-FUENTES = ("kaikki", "frecuencia", "wordnet")
+FUENTES = ("kaikki", "frecuencia", "otras-traducciones", "wordnet")
 TABLAS_STATUS = ("idioma", "fuente", "lema", "entrada_origen", "acepcion_candidata",
                  "marca_candidata", "par_traduccion", "forma", "acepcion", "id_emitido", "relacion", "traduccion", "ejemplo",
                  "depuracion", "generacion")
@@ -52,6 +52,8 @@ def cmd_ingest(args) -> int:
     conn = _abrir(args)
     if args.fuente == "kaikki":
         return _ingest_kaikki(conn, args)
+    if args.fuente == "otras-traducciones":
+        return _ingest_otras(conn, args)
     if args.fuente == "frecuencia":
         return _ingest_frecuencia(conn, args)
     from .ingest import wordnet as modulo
@@ -61,6 +63,19 @@ def cmd_ingest(args) -> int:
         print(f"Sin implementar: {exc}", file=sys.stderr)
         return 2
     print(f"Ingeridas {n} entradas.")
+    return 0
+
+
+def _ingest_otras(conn, args) -> int:
+    from .ingest import otras
+
+    try:
+        n = otras.ingerir(conn, Path(args.archivo),
+                          lambda a, b: print(f"  {a}/{b} entradas", flush=True))
+    except IngestaError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 2
+    print(f"{n} entradas quedaron con sus traducciones a todos los idiomas.")
     return 0
 
 
@@ -278,10 +293,10 @@ def _hora(iso: str) -> str:
 
 
 def _segundos_por_entidad(conn, etapa: stages.Etapa) -> float | None:
-    """Ritmo de las últimas 200 entidades, sin contar las pausas (huecos de más de 1 min)."""
+    """Ritmo de las últimas 2.000 entidades, sin contar las pausas (huecos de más de 1 min)."""
     marcas = [f[0] for f in conn.execute(
         "SELECT CAST(strftime('%s', actualizado_en) AS INTEGER) FROM etapa_estado"
-        " WHERE etapa = ? AND version = ? ORDER BY actualizado_en DESC LIMIT 200",
+        " WHERE etapa = ? AND version = ? ORDER BY actualizado_en DESC LIMIT 2000",
         (etapa.nombre, etapa.version))]
     huecos = [a - b for a, b in zip(marcas, marcas[1:]) if a - b <= 60]
     return sum(huecos) / len(huecos) if len(huecos) >= 10 else None

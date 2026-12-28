@@ -15,6 +15,7 @@ from .pendientes import (
     Relaciones,
 )
 from .registro import Registro
+from .senales import Senales
 from .traducciones import Traducciones
 
 ORDEN: list[type[Etapa]] = [
@@ -28,6 +29,7 @@ ORDEN: list[type[Etapa]] = [
     Depuracion,
     ModeloCirculares,
     ModeloEjemplos,
+    Senales,
     ModeloEquivalencias,
 ]
 

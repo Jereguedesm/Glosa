@@ -1,9 +1,11 @@
 import json
+import re
 
 import pytest
 
-from glosa import config, db, stages
+from glosa import combinador, config, db, stages
 from glosa.ingest import kaikki
+from glosa.modelo import Modelo
 
 CFG = config.cargar()
 
@@ -96,16 +98,48 @@ def test_acepcion_de_origen_por_numero_en_otra_etimologia(conn, tmp_path):
     assert _numeros("1,3") == {"1", "3"} and _numeros("2-4") == {"2", "3", "4"}
 
 
-class _Falso:
+class _Modelo:
     nombre = "falso"
+    cfg = Modelo().cfg
 
-    def __init__(self, *salidas):
-        self.salidas, self.textos = list(salidas), []
 
-    def generar(self, texto, esquema, semilla=7):
+class _Servidor:
+    """Contesta con la opción que contenga alguna de las palabras; si no hay, Z (o N)."""
+
+    def __init__(self, *palabras):
+        self.palabras, self.textos = palabras, []
+
+    def letra(self, texto, letras):
         self.textos.append(texto)
-        o, d, c, r = self.salidas.pop(0)
-        return {"o": o, "d": d, "r": r if c == "lexica" else c}
+        if letras == "SN":
+            return {"S": 1.0} if any(p in texto for p in self.palabras) else {"N": 1.0}
+        opciones = re.findall(r"^([A-Y])\. (.*)$", texto, re.M)
+        return {next((n for n, o in opciones if any(p in o for p in self.palabras)), "Z"): 1.0}
+
+    def repartir(self, f, cosas):
+        return [f(c) for c in cosas]
+
+    def vectores(self, textos):
+        return [[1.0, 0.0] for _ in textos]
+
+    def puntajes(self, consultas):
+        return [[0.0] * len(opciones) for _, opciones in consultas]
+
+    def cerrar(self):
+        pass
+
+
+def _senales(conn, version=None):
+    etapa = stages.obtener("senales")
+    etapa.modelo, etapa.version = _Modelo, version or etapa.version
+    etapa.servidores = dict.fromkeys(("vectores", "vectores_2", "reordenador"), _Servidor())
+    assert stages.ejecutar(conn, etapa).errores == 0
+
+
+def _equivalencias(conn, servidor, version=None):
+    etapa = stages.obtener("modelo_equivalencias")
+    etapa.modelo, etapa.servidor, etapa.version = _Modelo, servidor, version or etapa.version
+    return stages.ejecutar(conn, etapa)
 
 
 @pytest.fixture
@@ -136,24 +170,37 @@ def _traducciones(conn):
         " JOIN acepcion o ON o.id = t.origen_id JOIN acepcion d ON d.id = t.destino_id ORDER BY t.id")]
 
 
-def test_equivalencias(bilingue, tmp_path):
+def test_equivalencias(bilingue, tmp_path, monkeypatch):
     directa = ("Planta de bulbo comestible.", "A plant with an edible bulb.", "directa", None,
                "heuristica", "confirmada")
     assert _traducciones(bilingue) == [directa]
-    # Primero el par más frecuente (orilla). Una acepción que no existe se reintenta.
-    falso = _Falso((1, 1, "directa", "ninguna"), (1, 9, "directa", "ninguna"),
-                   (1, 1, "lexica", "mas_amplia"))
-    _correr(bilingue, "modelo_equivalencias", modelo=falso)
-    assert "«orilla»" in falso.textos[0]
-    assert "The edge of a river." in falso.textos[0] and "institution" not in falso.textos[0]
-    assert "2. Asiento largo" in falso.textos[1]
+    # Sin señales no hay nada para el modelo.
+    assert _equivalencias(bilingue, _Servidor()).procesadas == 0
+    _senales(bilingue)
+    monkeypatch.setitem(combinador.cargar()["umbrales"], "sin_modelo", 1.0)
+    servidor = _Servidor("Borde", "Empresa", "edge", "institution")
+    assert _equivalencias(bilingue, servidor).errores == 0
+    # Primero el par más frecuente (orilla).
+    assert "«orilla»" in servidor.textos[0]
+    assert "The edge of a river." in servidor.textos[0] and "institution" not in servidor.textos[0]
+    assert any("B. Asiento largo" in t for t in servidor.textos)
     assert _traducciones(bilingue)[1:] == [
         ("The edge of a river.", "Borde de un río.", "directa", None, "modelo", "confirmada"),
-        ("An institution that holds money.", "Empresa que guarda y presta dinero.", "lexica",
-         "mas_amplia", "modelo", "confirmada")]
-    # Reprocesar corrige: lo que ya no corresponde queda rechazado, no se borra.
-    _correr(bilingue, "modelo_equivalencias", version="otra", modelo=_Falso(
-        (1, 1, "directa", "ninguna"), (1, 0, "no_corresponde", "ninguna")))
+        ("An institution that holds money.", "Empresa que guarda y presta dinero.", "directa",
+         None, "modelo", "confirmada")]
+    assert all(0.45 < f[0] <= 1 for f in bilingue.execute(
+        "SELECT seguridad FROM traduccion WHERE origen = 'modelo'"))
+    # Repetir da lo mismo; lo poco seguro se retiene, sin borrar lo anterior.
+    _equivalencias(bilingue, servidor, "otra")
+    assert [f[-1] for f in _traducciones(bilingue)] == ["confirmada"] * 3
+    with monkeypatch.context() as m:
+        m.setitem(combinador.cargar()["umbrales"], "publicar", 1.1)
+        _equivalencias(bilingue, servidor, "retener")
+    assert [f[-1] for f in _traducciones(bilingue)] == ["confirmada", "rechazada", "rechazada"]
+    assert bilingue.execute("SELECT COUNT(*) FROM generacion WHERE motivo_rechazo = 'seguridad_baja'"
+                            ).fetchone()[0] == 2
+    # Reprocesar corrige: lo que ya no corresponde queda rechazado.
+    _equivalencias(bilingue, _Servidor("Borde", "edge"), "corregida")
     assert [f[-1] for f in _traducciones(bilingue)] == ["confirmada", "confirmada", "rechazada"]
     assert not bilingue.execute("PRAGMA foreign_key_check").fetchall()
 
@@ -161,3 +208,64 @@ def test_equivalencias(bilingue, tmp_path):
     jsonl.exportar(bilingue, tmp_path / "s.jsonl")
     salida = {e["lema"]: e for e in map(json.loads, open(tmp_path / "s.jsonl", encoding="utf-8"))}
     assert [e["destino_lema"] for e in salida["orilla"]["equivalencias"]] == ["bank"]   # al revés
+
+
+def test_servidor_caido_no_marca_los_pares(bilingue, monkeypatch):
+    _senales(bilingue)
+    monkeypatch.setitem(combinador.cargar()["umbrales"], "sin_modelo", 1.0)
+    servidor, cerrado = _Servidor(), []
+
+    def caido(texto, letras):
+        raise stages.Detener("se cayó")
+    servidor.letra, servidor.cerrar = caido, lambda: cerrado.append(1)
+    with pytest.raises(stages.Detener):
+        _equivalencias(bilingue, servidor)
+    assert cerrado
+    assert not bilingue.execute("SELECT 1 FROM etapa_estado WHERE etapa = 'modelo_equivalencias'").fetchall()
+    servidor.letra = lambda texto, letras: 1 / 0        # falla de la entrada: se anota y sigue
+    assert _equivalencias(bilingue, servidor).errores == 2
+
+
+def test_traducciones_a_otros_idiomas(conn, tmp_path):
+    from glosa.ingest import otras
+
+    def t(*pares):
+        return [{"word": w, "lang_code": i, "sense": "river edge"} for i, w in pares]
+    _ingerir(conn, tmp_path, "es", [
+        {"word": "banco", "pos": "noun", "senses": BANCO},
+        {"word": "orilla", "pos": "noun", "senses": [{"glosses": ["Borde de un río."]}],
+         "translations": [{"word": "rive", "lang_code": "fr"}, {"word": "bank", "lang_code": "en"}]}])
+    _ingerir(conn, tmp_path, "en", [
+        {"word": "bank", "pos": "noun", "senses": [{"glosses": ["An institution."]},
+                                                   {"glosses": ["The edge of a river."]}],
+         "translations": t(("es", "orilla"), ("fr", "rive"))},
+        {"word": "suelta", "pos": "noun", "senses": [{"glosses": ["Nothing."]}],
+         "translations": t(("fr", "rien"))}])
+    _correr(conn, "normalizacion", "pares", "acepciones")
+    for _ in range(2):
+        for idioma in ("es", "en"):
+            assert otras.ingerir(conn, tmp_path / f"volcado-{idioma}.jsonl") == 1
+    assert [json.loads(f[0]) for f in conn.execute("SELECT datos FROM entrada_traducciones ORDER BY entrada_id")
+            ] == [{"": {"fr": ["rive"], "en": ["bank"]}}, {"river edge": {"es": ["orilla"], "fr": ["rive"]}}]
+    _senales(conn)
+    datos = json.loads(conn.execute("SELECT datos FROM senal_par").fetchone()[0])
+    assert len(datos["s"]) == len(datos["o"]) * len(datos["d"])
+    # Comparten la palabra francesa y la vuelta nombra al origen.
+    assert any(s["pivote"] == s["reciproca"] == s["categoria"] == 1
+               for s in (dict(zip(combinador.SENALES, f)) for f in datos["s"]))
+    ajeno = tmp_path / "ajeno.jsonl"
+    ajeno.write_text("{}", encoding="utf-8")
+    with pytest.raises(kaikki.IngestaError):
+        otras.ingerir(conn, ajeno)
+
+
+def test_pesos_de_un_modelo_de_ollama(tmp_path):
+    from glosa.servidor import pesos
+
+    m = tmp_path / "manifests/registry.ollama.ai/library/chico/latest"
+    m.parent.mkdir(parents=True)
+    m.write_text(json.dumps({"layers": [{"mediaType": "application/vnd.ollama.image.model",
+                                         "digest": "sha256:ab"}]}), encoding="utf-8")
+    assert pesos("chico", tmp_path) == tmp_path / "blobs/sha256-ab"
+    with pytest.raises(stages.Detener):
+        pesos("hf.co/x/otro:Q8", tmp_path)

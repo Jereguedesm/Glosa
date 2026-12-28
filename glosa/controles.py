@@ -13,8 +13,6 @@ from .stages.circulares import _normalizar, coincidencias
 
 MAX_DEFINICION = 40   # palabras; el prompt pide 25 y esto tolera algún caso largo legítimo
 MIN_EJEMPLO, MAX_EJEMPLO = 4, 20
-CATEGORIAS = ("directa", "lexica", "cultural", "no_corresponde")
-DIRECCIONES = ("mas_amplia", "mas_estrecha")
 _NOMBRE_PROPIO = re.compile(r"(?<=\s)[^\W\d_a-zß-öø-ÿ][\w'’-]+")
 
 
@@ -75,11 +73,3 @@ def _mismo_verbo(a: str, b: str) -> bool:
     """Iguales, o uno es el otro con un agregado corto: "cansarse" y "cansar"."""
     corto, largo = sorted((a, b), key=len)
     return a == b or (len(corto) >= 4 and len(largo) - len(corto) <= 2 and largo.startswith(corto))
-
-
-def equivalencia(categoria: str, direccion: str) -> str | None:
-    if categoria not in CATEGORIAS:
-        return "categoria_invalida"
-    if (categoria == "lexica") != (direccion in DIRECCIONES):
-        return "direccion_incoherente"
-    return None

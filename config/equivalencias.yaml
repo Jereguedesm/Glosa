@@ -1,0 +1,68 @@
+# Combinador de la etapa modelo_equivalencias: regresión logística multinomial sobre las
+# combinaciones de acepciones de cada par, más «ninguna». Los pesos se aprendieron con
+# 1.200 pares respondidos por qwen3.6:35b (Apache 2.0) y se midieron con los pares de
+# evaluacion/. Ver docs/decisiones.md, puntos 30 a 35. Si se cambian, subir la versión de la etapa.
+
+# Con más de esto se confirma en cada paso; si no, pasa al siguiente.
+umbrales:
+  sin_modelo: 0.93          # solo señales baratas
+  una_letra: 0.66           # más la primera pregunta al modelo
+  segundas_preguntas: 0.75  # más las tres preguntas extra
+  publicar: 0.45            # por debajo se retiene: queda en `generacion`, sin traducción
+pesos:
+  sin_modelo:
+    parecido_def: 0.45842
+    parecido_contexto: -0.12715
+    parecido_def_2: 1.90381
+    reordenador: 0.56444
+    pivote: 0.05515
+    pivote_parte: 0.23938
+    reciproca: 0.54523
+    sinonimo_compartido: 0.58494
+    cotraduccion: 1.43286
+    misma_categoria: -0.12286
+    orden_destino: -0.48589
+    orden_origen: -1.32145
+    ninguna: 4.31958
+    ninguna_destino_unico: -0.75714
+    ninguna_misma_categoria: 0.12287
+  una_letra:
+    parecido_def: 0.50219
+    parecido_contexto: -0.42279
+    parecido_def_2: 1.33353
+    reordenador: 0.23575
+    pivote: -0.01605
+    pivote_parte: -0.07229
+    reciproca: 0.40957
+    sinonimo_compartido: 0.47899
+    cotraduccion: 0.70354
+    misma_categoria: -0.03407
+    orden_destino: -0.25904
+    orden_origen: -1.26125
+    letra: 1.18753
+    ninguna: 1.82111
+    ninguna_destino_unico: -1.06508
+    ninguna_misma_categoria: 0.03430
+    ninguna_letra: 0.58063
+  segundas_preguntas:
+    parecido_def: 0.32497
+    parecido_contexto: -0.35830
+    parecido_def_2: 0.96010
+    reordenador: 0.05550
+    pivote: -0.06331
+    pivote_parte: -0.19566
+    reciproca: 0.42499
+    sinonimo_compartido: 0.38654
+    cotraduccion: 0.42816
+    misma_categoria: 0.02237
+    orden_destino: -0.08736
+    orden_origen: -1.08156
+    letra: 0.96704
+    ninguna: 0.81103
+    ninguna_destino_unico: -1.31704
+    ninguna_misma_categoria: -0.02206
+    ninguna_letra: 0.26175
+    letra_inversa: 0.27682
+    letra_origen: 0.58004
+    ninguna_idea: 0.38521
+    idea: 0.30310

@@ -24,6 +24,7 @@ Glosa es un diccionario abierto español-inglés indexado por acepción. Este ar
 pip install -e ".[dev]"
 glosa init
 glosa ingest --fuente kaikki --idioma es --archivo data/raw/<archivo>.jsonl
+glosa ingest --fuente otras-traducciones --idioma es --archivo data/raw/<archivo>.jsonl   # después de `pares`
 glosa run --etapa <nombre> [--limite N] [--reintentar-errores] [--sin-respaldo]
 glosa dudosos --etapa <nombre>
 glosa pausar | reanudar | avance   # etapas del modelo local
@@ -34,7 +35,7 @@ glosa esquema --escribir
 pytest
 ```
 
-Etapas, en orden: `normalizacion`, `registro`, `pares`, `acepciones`, `relaciones`, `traducciones`, `circulares`, `depuracion`, `modelo_circulares`, `modelo_ejemplos`, `modelo_equivalencias`. Ver `docs/etapas.md`.
+Etapas, en orden: `normalizacion`, `registro`, `pares`, `acepciones`, `relaciones`, `traducciones`, `circulares`, `depuracion`, `modelo_circulares`, `modelo_ejemplos`, `senales`, `modelo_equivalencias`. Ver `docs/etapas.md`.
 
 ## Modelo de datos (resumen)
 
@@ -50,7 +51,9 @@ Etapas, en orden: `normalizacion`, `registro`, `pares`, `acepciones`, `relacione
 - `acepcion_origen`: clave de la acepción en la fuente → ID de Glosa.
 - `marca`: región, registro, dominio, uso.
 - `ejemplo`, `relacion`, `relacion_sin_resolver`.
-- `traduccion`: categoría directa / léxica (con dirección) / cultural, registro distinto, estado, origen.
+- `traduccion`: categoría directa / léxica (con dirección) / cultural, registro distinto, estado, origen, seguridad (0 a 1).
+- `entrada_traducciones`: traducciones de la fuente a todos los idiomas, por entrada.
+- `senal_par`: señales de cada par (trabajo intermedio, recalculable).
 - `frecuencia`, `depuracion`, `generacion`, `etapa_estado`, `corrida`.
 
 Detalle en `docs/modelo-de-datos.md`.

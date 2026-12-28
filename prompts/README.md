@@ -20,3 +20,7 @@ Plantillas para el modelo local de las etapas `modelo_circulares`, `modelo_ejemp
 Están en `glosa/controles.py`.
 
 Lo rechazado se intenta una vez más. Si vuelve a fallar, la entrada queda sin texto generado, con el motivo guardado en `generacion.motivo_rechazo`.
+
+## Respuestas de una letra
+
+`equivalencia@4`, `equivalencia_inversa@1`, `equivalencia_origen@1` y `equivalencia_idea@1` no piden JSON: el modelo contesta una sola letra, restringida por gramática, y se usan las probabilidades de todas las opciones. Las junta `glosa/combinador.py` con los pesos de `config/equivalencias.yaml`.

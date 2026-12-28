@@ -91,6 +91,11 @@ CREATE TABLE entrada_origen (
     UNIQUE (fuente_id, desplazamiento)
 );
 
+CREATE TABLE entrada_traducciones (
+    entrada_id  INTEGER PRIMARY KEY REFERENCES entrada_origen(id),
+    datos       TEXT NOT NULL       -- JSON: {sentido: {idioma: [palabras]}}
+);
+
 CREATE TABLE etapa_estado (
     etapa           TEXT NOT NULL,
     entidad_id      TEXT NOT NULL,
@@ -238,6 +243,14 @@ CREATE TABLE relacion_sin_resolver (
     fuente_id       INTEGER REFERENCES fuente(id)
 );
 
+CREATE TABLE senal_par (
+    entrada_id  INTEGER NOT NULL,
+    fila        INTEGER NOT NULL,
+    datos       TEXT NOT NULL,      -- JSON: {o: [ID], d: [ID], s: [[señales], ...]}
+    PRIMARY KEY (entrada_id, fila),
+    FOREIGN KEY (entrada_id, fila) REFERENCES par_traduccion(entrada_id, fila)
+) WITHOUT ROWID;
+
 CREATE TABLE traduccion (
     id                  INTEGER PRIMARY KEY,
     origen_id           TEXT NOT NULL REFERENCES acepcion(id),
@@ -251,7 +264,7 @@ CREATE TABLE traduccion (
     origen              TEXT NOT NULL CHECK (origen IN (
                             'fuente','heuristica','modelo','manual')),
     fuente_id           INTEGER REFERENCES fuente(id),
-    generacion_id       INTEGER REFERENCES generacion(id),
+    generacion_id       INTEGER REFERENCES generacion(id), seguridad REAL,
     CHECK (destino_id IS NOT NULL OR destino_lema_id IS NOT NULL),
     CHECK (direccion IS NULL OR categoria = 'lexica'),
     UNIQUE (origen_id, destino_id, destino_lema_id)

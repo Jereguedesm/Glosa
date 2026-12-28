@@ -19,3 +19,13 @@ gpu:
   # vez) a seguir en `reanuda_si_demora`.
   demora_maxima: 0.10
   reanuda_si_demora: 70
+# Las equivalencias usan llama-server, el motor que viene con Ollama, sin pasar por él.
+servidor:
+  carpeta: null       # null: donde lo deja el instalador de Ollama
+  plantilla: "<|im_start|>user\n{texto}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+  letras: -ngl 99 -c 12288 -np 4 -kvu -b 2048 -ub 1024 -fa on
+  # Vectores y reordenador de la etapa senales. Se cargan los tres a la vez.
+  senales:
+    vectores: {modelo: bge-m3, argumentos: -ngl 99 -c 16384 -np 32 -b 4096 -ub 4096 --embeddings --pooling cls}
+    vectores_2: {modelo: "qwen3-embedding:0.6b", argumentos: -ngl 99 -c 8192 -np 64 -kvu -b 4096 -ub 4096 -fa on --embeddings --pooling last}
+    reordenador: {modelo: "hf.co/gpustack/bge-reranker-v2-m3-GGUF:Q8_0", argumentos: -ngl 99 -c 16384 -np 32 -kvu -b 4096 -ub 4096 --reranking}

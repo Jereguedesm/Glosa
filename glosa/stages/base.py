@@ -55,6 +55,25 @@ class Etapa:
         transacción, para no bloquear la base; procesar lo lee en self.preparado."""
         return None
 
+    def preparar_grupo(self, conn: sqlite3.Connection, ids: list[str]) -> dict[str, Any]:
+        """Prepara juntas las entidades de una transacción. La que falla lleva su
+        excepción como valor. Se redefine cuando conviene pedirle al modelo de a muchas."""
+        salida: dict[str, Any] = {}
+        for entidad_id in ids:
+            try:
+                salida[entidad_id] = self.preparar(conn, entidad_id)
+            except Detener:
+                raise
+            except Exception as exc:  # noqa: BLE001 - se registra y se sigue
+                salida[entidad_id] = exc
+        return salida
+
+    def iniciar(self, conn: sqlite3.Connection) -> None:
+        """Antes de la primera entidad, si hay alguna pendiente."""
+
+    def cerrar(self) -> None:
+        """Al terminar, también después de una pausa o un error."""
+
     def procesar(self, conn: sqlite3.Connection, entidad_id: str) -> None:
         raise NotImplementedError
 
@@ -139,45 +158,43 @@ def ejecutar(
     # recorrería de nuevo todo lo ya hecho.
     pendientes = etapa.pendientes(conn, -1 if limite is None else max(limite, 0))
     paso = etapa.aviso_cada or max(LOTE, len(pendientes) // 50)
-    for inicio in range(0, len(pendientes), paso):
-        lote = pendientes[inicio:inicio + paso]
-        for i in range(0, len(lote), etapa.por_transaccion):
-            if pausar():
-                res.pausada = True
-                break
-            grupo = lote[i:i + etapa.por_transaccion]
-            preparados, fallas = {}, {}
-            for entidad_id in grupo:
-                try:
-                    preparados[entidad_id] = etapa.preparar(conn, entidad_id)
-                except Detener:
-                    raise
-                except Exception as exc:  # noqa: BLE001 - se registra y se sigue
-                    fallas[entidad_id] = exc
+    try:
+        if pendientes:
+            etapa.iniciar(conn)
+        for inicio in range(0, len(pendientes), paso):
+            lote = pendientes[inicio:inicio + paso]
+            for i in range(0, len(lote), etapa.por_transaccion):
+                if pausar():
+                    res.pausada = True
+                    break
+                grupo = lote[i:i + etapa.por_transaccion]
+                preparados = etapa.preparar_grupo(conn, grupo)
+                with db.transaccion(conn):
+                    for entidad_id in grupo:
+                        conn.execute("SAVEPOINT entidad")
+                        try:
+                            if isinstance(preparados[entidad_id], Exception):
+                                raise preparados[entidad_id]
+                            etapa.preparado = preparados[entidad_id]
+                            etapa.procesar(conn, entidad_id)
+                            _marcar(conn, etapa, entidad_id, "hecho")
+                            res.procesadas += 1
+                        except Exception as exc:  # noqa: BLE001 - se registra y se sigue
+                            conn.execute("ROLLBACK TO entidad")
+                            _marcar(conn, etapa, entidad_id, "error", f"{type(exc).__name__}: {exc}")
+                            res.errores += 1
+                        conn.execute("RELEASE entidad")
             with db.transaccion(conn):
-                for entidad_id in grupo:
-                    conn.execute("SAVEPOINT entidad")
-                    try:
-                        if entidad_id in fallas:
-                            raise fallas[entidad_id]
-                        etapa.preparado = preparados[entidad_id]
-                        etapa.procesar(conn, entidad_id)
-                        _marcar(conn, etapa, entidad_id, "hecho")
-                        res.procesadas += 1
-                    except Exception as exc:  # noqa: BLE001 - se registra y se sigue
-                        conn.execute("ROLLBACK TO entidad")
-                        _marcar(conn, etapa, entidad_id, "error", f"{type(exc).__name__}: {exc}")
-                        res.errores += 1
-                    conn.execute("RELEASE entidad")
-        with db.transaccion(conn):
-            conn.execute(
-                "UPDATE corrida SET procesadas = ?, errores = ? WHERE id = ?",
-                (res.procesadas, res.errores, corrida_id),
-            )
-        if al_avanzar:
-            al_avanzar(res.procesadas, res.errores)
-        if res.pausada:
-            break
+                conn.execute(
+                    "UPDATE corrida SET procesadas = ?, errores = ? WHERE id = ?",
+                    (res.procesadas, res.errores, corrida_id),
+                )
+            if al_avanzar:
+                al_avanzar(res.procesadas, res.errores)
+            if res.pausada:
+                break
+    finally:
+        etapa.cerrar()
 
     if carpeta_respaldo is not None and res.procesadas and not res.pausada:
         res.respaldo = db.respaldar(conn, carpeta_respaldo, etapa.nombre)

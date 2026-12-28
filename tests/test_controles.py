@@ -64,15 +64,6 @@ def test_ejemplo_con_otro_verbo_parecido():
     assert ej("aterrar", "Los barcos aterrarían en el puerto.") is None     # forma sin datos
 
 
-def test_equivalencia():
-    assert controles.equivalencia("directa", "ninguna") is None
-    assert controles.equivalencia("no_corresponde", "ninguna") is None
-    assert controles.equivalencia("lexica", "mas_amplia") is None
-    assert controles.equivalencia("lexica", "ninguna") == "direccion_incoherente"
-    assert controles.equivalencia("directa", "mas_amplia") == "direccion_incoherente"
-    assert controles.equivalencia("otra", "ninguna") == "categoria_invalida"
-
-
 def test_palabras_distintivas_no_se_pisan():
     assert all(DISTINTIVAS.values())
     assert not set(DISTINTIVAS["es"]) & set(DISTINTIVAS["en"])
@@ -84,5 +75,8 @@ def test_prompts_declaran_un_esquema_valido():
     for ruta in rutas:
         cabecera, cuerpo = ruta.read_text(encoding="utf-8").removeprefix("---\n").split("\n---\n", 1)
         esquema = json.loads(cabecera.removeprefix("esquema: "))
-        assert set(esquema["required"]) == set(esquema["properties"])
+        if esquema["type"] == "object":
+            assert set(esquema["required"]) == set(esquema["properties"])
+        else:       # una letra: la restringe la gramática del pedido
+            assert esquema["type"] == "string"
         assert cuerpo.strip()

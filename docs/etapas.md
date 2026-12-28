@@ -29,7 +29,9 @@ El procesamiento es una cadena de etapas que se corren de a una con `glosa run -
 | 7 | `depuracion` | pendiente | Aplica los criterios de [depuracion.md](depuracion.md). |
 | 8 | `modelo_circulares` | en espera | En las pruebas los modelos locales inventaron demasiado: las definiciones vacías sin base conservan su texto, marcadas para revisar. |
 | 9 | `modelo_ejemplos` | **implementada** | Modelo local: ejemplos, solo para verbos. |
-| 10 | `modelo_equivalencias` | **implementada** | Modelo local: para cada par elige la acepción de cada lado y clasifica la equivalencia, o avisa que no corresponde. Va de lo más frecuente a lo más raro. |
+| — | `ingest --fuente otras-traducciones` | **implementada** | Después de `pares`, una vez por volcado: guarda las traducciones a todos los idiomas de las entradas que participan de algún par. |
+| 10 | `senales` | **implementada** | Compara las acepciones de cada par con dos modelos de vectores, un reordenador, las palabras de otros idiomas que comparten y la vuelta de la traducción. |
+| 11 | `modelo_equivalencias` | **implementada** | Elige la acepción de cada lado, o avisa que ninguna corresponde, en cascada: señales solas, una letra del modelo local, tres preguntas más. Cada paso recibe solo lo que quedó en duda. Guarda la seguridad de cada equivalencia: confirmada, provisoria o retenida (`seguridad_baja` en `generacion`, sin traducción). Va de lo más frecuente a lo más raro. |
 | — | revisión | pendiente | Muestras aleatorias por etapa para revisión humana; la tasa de error decide si un prompt o una heurística sirve. |
 | — | publicación | parcial | `glosa publicar` arma los archivos de la Release: base SQLite completa sin rutas locales, JSONL curado, atribución, sumas y notas. Publicarla es un paso aparte y manual. Falta el formato de Tesela. |
 

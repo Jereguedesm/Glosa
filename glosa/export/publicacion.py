@@ -97,6 +97,7 @@ def copia_limpia(origen: Path, destino: Path, prohibidos: list[str] | None = Non
     try:
         fuente.backup(copia)
         copia.execute("UPDATE corrida SET respaldo = NULL")
+        copia.execute("DELETE FROM senal_par")      # trabajo intermedio, se recalcula
         copia.execute("PRAGMA journal_mode = DELETE")
         copia.execute("VACUUM")     # sin esto, lo quitado sigue en páginas libres
         if (r := copia.execute("PRAGMA integrity_check").fetchone()[0]) != "ok":

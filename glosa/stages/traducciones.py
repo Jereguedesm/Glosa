@@ -37,7 +37,7 @@ def acepciones_de_origen(conn: sqlite3.Connection, entrada_id: int,
         "SELECT a.id, a.definicion, c.datos FROM entrada_origen e"
         + (" JOIN entrada_origen x ON x.id = e.id" if con_glosa else
            " JOIN lema le ON le.id = e.lema_id JOIN lema lx ON lx.forma = le.forma AND lx.idioma = le.idioma"
-           " JOIN entrada_origen x ON x.lema_id = lx.id AND x.fuente_id = e.fuente_id")
+           " JOIN entrada_origen x ON x.lema_id = lx.id AND +x.fuente_id = e.fuente_id")
         + " JOIN acepcion_candidata c ON c.entrada_id = x.id JOIN fuente u ON u.id = c.fuente_id"
         " JOIN acepcion_origen o ON o.fuente_nombre = u.nombre AND o.clave = c.clave"
         " JOIN acepcion a ON a.id = o.acepcion_id"

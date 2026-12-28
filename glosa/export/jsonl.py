@@ -62,13 +62,13 @@ def _entrada(conn: sqlite3.Connection, a: sqlite3.Row) -> dict:
         "equivalencias": _filas(
             conn,
             "SELECT t.destino_id AS destino, l2.forma AS destino_lema, l2.idioma AS destino_idioma,"
-            " t.categoria, t.direccion, t.registro_distinto, t.estado, t.origen"
+            " t.categoria, t.direccion, t.registro_distinto, t.estado, t.origen, t.seguridad"
             " FROM traduccion t LEFT JOIN lema l2 ON l2.id = t.destino_lema_id"
             " WHERE t.origen_id = :a AND t.estado <> 'rechazada'"
             # Cada par se guarda una vez: del otro lado se lee al revés.
             " UNION SELECT t.origen_id, l2.forma, l2.idioma, t.categoria,"
             " CASE t.direccion WHEN 'mas_amplia' THEN 'mas_estrecha' WHEN 'mas_estrecha' THEN 'mas_amplia' END,"
-            " t.registro_distinto, t.estado, t.origen FROM traduccion t JOIN acepcion a2 ON a2.id = t.origen_id"
+            " t.registro_distinto, t.estado, t.origen, t.seguridad FROM traduccion t JOIN acepcion a2 ON a2.id = t.origen_id"
             " JOIN lema l2 ON l2.id = a2.lema_id WHERE t.destino_id = :a AND t.estado <> 'rechazada'"
             " ORDER BY 2, 1",
             {"a": aid},
