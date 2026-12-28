@@ -7,3 +7,11 @@ max_tokens: 120
 # Cuánto queda cargado en la placa de video sin uso. `glosa pausar` lo descarga
 # al instante; esto cubre los cierres bruscos (ventana cerrada, proceso matado).
 mantener_cargado: 60s
+# Corte por temperatura de la placa de video, en °C: al llegar a `pausa` la corrida
+# espera, y sigue sola al bajar a `reanuda`, con al menos `reposo` segundos de descanso.
+# Se mide cada `cada` segundos.
+gpu:
+  pausa: 85
+  reanuda: 70
+  reposo: 60
+  cada: 10

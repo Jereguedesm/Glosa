@@ -8,7 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
-from glosa import cli, control, db, modelo, stages
+from glosa import cli, control, db, modelo, stages, temperatura
 
 
 @pytest.fixture
@@ -42,6 +42,7 @@ def ollama(monkeypatch, tmp_path):
     ruta.write_text(modelo.CONFIG_POR_DEFECTO.read_text(encoding="utf-8").replace(
         ":11434", f":{servidor.server_port}"), encoding="utf-8")
     monkeypatch.setattr(modelo, "CONFIG_POR_DEFECTO", ruta)
+    monkeypatch.setattr(temperatura, "leer", lambda: 50.0)      # sin tocar la placa real
     Falso.config = ruta
     yield Falso
     servidor.shutdown()

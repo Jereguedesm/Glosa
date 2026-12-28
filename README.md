@@ -59,6 +59,7 @@ Las etapas del modelo local tardan muchas horas y se pueden cortar cuando haga f
 - Cada respuesta se guarda en disco apenas pasa los controles. Al reanudar se sigue por la primera entrada pendiente.
 - Al pausar se termina la entrada en curso y se descarga el modelo de la placa de video, que queda libre para otra cosa.
 - Ctrl+C, cerrar la ventana o un corte de luz también son seguros: a lo sumo se rehace la entrada que estaba en curso. Si la ventana se cierra de golpe, Ollama tarda hasta un minuto en liberar la placa.
+- Si la placa de video llega a 85 °C, la corrida descansa al menos un minuto, espera a que baje a 70 °C y sigue sola. «Avance» muestra la temperatura, la máxima y esas pausas. Los límites están en `config/modelo.yaml`.
 - Después de un corte de luz la corrida no arranca sola: hay que reanudarla.
 - Si Ollama no responde, la corrida se detiene sin marcar errores. Hay una sola corrida a la vez por base.
 

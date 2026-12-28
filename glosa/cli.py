@@ -17,9 +17,10 @@ from __future__ import annotations
 import argparse
 import csv
 import sys
+from datetime import datetime
 from pathlib import Path
 
-from . import __version__, config, control, db, stages
+from . import __version__, config, control, db, stages, temperatura
 from .export import jsonl
 from .ingest.kaikki import IngestaError
 
@@ -165,6 +166,16 @@ def _correr_etapa(conn, args, etapa: stages.Etapa, base: Path) -> int:
     def avance(procesadas: int, errores: int) -> None:
         print(f"  {etapa.nombre}: {procesadas} hechas, {errores} con error", flush=True)
 
+    vigilante = None
+    if etapa.usa_modelo and etapa.modelo.cfg.get("gpu"):
+        vigilante = temperatura.Vigilante(
+            base, etapa.modelo.cfg["gpu"], avisar=lambda texto: print(f"  {texto}", flush=True))
+
+    def pausar() -> bool:
+        if vigilante and not control.pausa_pedida(base):
+            vigilante.esperar_si_hace_falta()
+        return control.pausa_pedida(base)
+
     try:
         res = stages.ejecutar(
             conn, etapa,
@@ -172,7 +183,7 @@ def _correr_etapa(conn, args, etapa: stages.Etapa, base: Path) -> int:
             reintentar_errores=args.reintentar_errores,
             carpeta_respaldo=None if args.sin_respaldo else CARPETA_RESPALDO,
             al_avanzar=avance,
-            pausar=lambda: control.pausa_pedida(base),
+            pausar=pausar,
         )
     except stages.EtapaNoImplementada as exc:
         print(f"Sin implementar: {exc}", file=sys.stderr)
@@ -206,7 +217,13 @@ def cmd_pausar(args) -> int:
 def cmd_avance(args) -> int:
     base = db.ruta_db(args.db)
     conn = db.conectar(args.db, migrar_ahora=False)
-    print("Corriendo ahora." if control.corriendo(base) else "Sin corrida en marcha.")
+    corriendo = control.corriendo(base)
+    termico = temperatura.registro(base)
+    pausas = termico["pausas"]
+    if corriendo and pausas and not pausas[-1]["hasta"]:
+        print("En espera: la placa de video se está enfriando. Sigue sola.")
+    else:
+        print("Corriendo ahora." if corriendo else "Sin corrida en marcha.")
     for clase in stages.ORDEN:
         etapa = clase()
         if not (etapa.usa_modelo and etapa.implementada):
@@ -220,7 +237,25 @@ def cmd_avance(args) -> int:
         if ritmo and c["pendiente"]:
             linea += f", unas {ritmo * c['pendiente'] / 3600:.1f} h al ritmo actual"
         print(linea)
+    _mostrar_temperatura(termico)
     return 0
+
+
+def _mostrar_temperatura(termico: dict) -> None:
+    ahora = temperatura.leer()
+    linea = f"  Placa de video: {ahora:.0f} °C" if ahora is not None else (
+        "  Placa de video: no se puede leer la temperatura")
+    if termico["maxima"] is not None:
+        linea += f", máxima {termico['maxima']:.0f} °C ({_hora(termico['maxima_en'])})"
+    pausas = termico["pausas"]
+    print(f"{linea}, {len(pausas)} pausas por temperatura")
+    for p in pausas[-5:]:
+        print(f"    {_hora(p['desde'])}  {p['temperatura']:.0f} °C, "
+              + (f"hasta {_hora(p['hasta'])}" if p["hasta"] else "sin cierre"))
+
+
+def _hora(iso: str) -> str:
+    return datetime.fromisoformat(iso).strftime("%d/%m %H:%M:%S")
 
 
 def _segundos_por_entidad(conn, etapa: stages.Etapa) -> float | None:
