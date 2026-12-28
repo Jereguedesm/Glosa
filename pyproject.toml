@@ -9,7 +9,7 @@ description = "Diccionario abierto español-inglés, indexado por acepción y de
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
-license-files = ["LICENSE", "LICENSE-DATA"]
+license-files = ["LICENSE", "LICENSE-DATA", "LICENSES/*"]
 dependencies = [
     "PyYAML>=6.0",
 ]

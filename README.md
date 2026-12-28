@@ -106,6 +106,17 @@ data/                 fuera de git: raw/, work/, out/
 ## Licencias
 
 - **Código:** MIT ([LICENSE](LICENSE)).
-- **Datos:** CC BY-SA 4.0 ([LICENSE-DATA](LICENSE-DATA)), porque derivan de Wiktionary. Las frecuencias salen de [FrequencyWords](https://github.com/hermitdave/FrequencyWords) de Hermit Dave (CC BY-SA 4.0), [Wikipedia Word Frequency](https://github.com/IlyaSemenov/wikipedia-word-frequency) de Ilya Semenov (MIT) y [Google Books Ngram](https://storage.googleapis.com/books/ngrams/books/datasetsv3.html) (CC BY 3.0); fueron sumadas por entrada y combinadas. Cada Release incluye su archivo de atribución con las fuentes, las fechas de volcado y las licencias.
+- **Datos:** CC BY-SA 4.0 ([LICENSE-DATA](LICENSE-DATA)). Es obligatorio: derivan de Wiktionary, que exige compartir bajo la misma licencia.
+
+### Atribución
+
+| Fuente | Qué aporta | Licencia |
+|---|---|---|
+| [Wiktionary en español](https://es.wiktionary.org) y [en inglés](https://en.wiktionary.org), por sus colaboradores, vía [kaikki.org](https://kaikki.org) (wiktextract, de Tatu Ylonen) | Definiciones, ejemplos, relaciones y traducciones | CC BY-SA 4.0 |
+| [FrequencyWords](https://github.com/hermitdave/FrequencyWords), de Hermit Dave | Frecuencia en subtítulos | CC BY-SA 4.0 (los datos; su código es MIT) |
+| [Wikipedia Word Frequency](https://github.com/IlyaSemenov/wikipedia-word-frequency), de Ilya Semenov | Frecuencia en Wikipedia | MIT |
+| [Google Books Ngram v3](https://storage.googleapis.com/books/ngrams/books/datasetsv3.html), de Google | Frecuencia en libros desde 1950 | CC BY 3.0 |
+
+Glosa modifica estos datos: reordena el contenido por acepción, marca el ruido, suma las frecuencias por entrada y agrega textos generados con un modelo local, siempre señalados como tales. Ninguna de estas fuentes avala a Glosa.
 
 Los datos no se guardan en git: se publican como archivos adjuntos en los [Releases](https://github.com/Jereguedesm/glosa/releases).
