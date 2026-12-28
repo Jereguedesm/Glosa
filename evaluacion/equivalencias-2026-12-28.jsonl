@@ -194,3 +194,63 @@
 {"par": "893256:3", "idioma": "en", "origen": "starch", "destino": "fécula", "aceptadas": [["7p56tdnx", "6p75xs2c"]], "ninguna": "no", "categorias": ["directa"], "dudosas": []}
 {"par": "901561:0", "idioma": "en", "origen": "tritium", "destino": "tritio", "aceptadas": [["8dep5ww9", "9myhq5nc"]], "ninguna": "no", "categorias": ["directa"], "dudosas": [["8dep5ww9", "rj9d747k"]]}
 {"par": "898091:1", "idioma": "en", "origen": "boll", "destino": "vaina", "aceptadas": [["47dnm7r7", "g51fqpp2"]], "ninguna": "dudosa", "categorias": ["directa", "mas_estrecha", "mas_amplia", "cultural"], "dudosas": [["47dnm7r7", "n1y9d9xd"]]}
+{"par": "910906:2", "idioma": "en", "origen": "historian", "destino": "historiador", "aceptadas": [["egfq2w6a", "jcc24kch"], ["egfq2w6a", "8z659bcg"], ["hxg0d9sa", "jcc24kch"]], "ninguna": "no", "categorias": ["directa"], "dudosas": []}
+{"par": "863416:12", "idioma": "en", "origen": "sweet", "destino": "dulce", "aceptadas": [["kt535qp7", "qxzpwtgz"]], "ninguna": "no", "categorias": ["directa", "mas_amplia"], "dudosas": [["fx1apb58", "qxzpwtgz"], ["kt535qp7", "sy02q6sw"]]}
+{"par": "895989:10", "idioma": "en", "origen": "shift", "destino": "cambio", "aceptadas": [["nncq3p0j", "ag0jg5eg"]], "ninguna": "dudosa", "categorias": ["directa", "mas_estrecha"], "dudosas": []}
+{"par": "882348:2", "idioma": "en", "origen": "taxi", "destino": "libre", "aceptadas": [["6a9k5krs", "pqkb6a1b"]], "ninguna": "no", "categorias": ["directa", "mas_estrecha"], "dudosas": []}
+{"par": "858866:16", "idioma": "en", "origen": "slow", "destino": "atrasado", "aceptadas": [["zt3eaqd9", "rqwc95n0"]], "ninguna": "no", "categorias": ["directa", "mas_estrecha"], "dudosas": [["zt3eaqd9", "3g2nwhcp"], ["zt3eaqd9", "a0pg870c"]]}
+{"par": "864130:7", "idioma": "en", "origen": "back", "destino": "arrinconar", "aceptadas": [], "ninguna": "si", "categorias": [], "dudosas": []}
+{"par": "878417:12", "idioma": "en", "origen": "period", "destino": "período", "aceptadas": [["qp35qg4c", "ebj6v779"]], "ninguna": "no", "categorias": ["directa"], "dudosas": []}
+{"par": "1155470:2", "idioma": "en", "origen": "in the wrong", "destino": "mal", "aceptadas": [], "ninguna": "si", "categorias": [], "dudosas": []}
+{"par": "879124:1", "idioma": "en", "origen": "object", "destino": "objeto", "aceptadas": [["n1w0kewf", "3b2a2wvc"]], "ninguna": "no", "categorias": ["directa"], "dudosas": []}
+{"par": "1110320:0", "idioma": "en", "origen": "mean", "destino": "medio", "aceptadas": [], "ninguna": "si", "categorias": [], "dudosas": [["m2tt8fzj", "3bc5y8th"], ["m2tt8fzj", "4y9jt28x"]]}
+{"par": "34823:0", "idioma": "es", "origen": "seguramente", "destino": "certainly", "aceptadas": [["gjzbw5f0", "trj6119h"], ["gjzbw5f0", "02jzr6gc"]], "ninguna": "no", "categorias": ["directa"], "dudosas": []}
+{"par": "887647:1", "idioma": "en", "origen": "triage", "destino": "selección", "aceptadas": [["nw3bc6bm", "1xdcs8nm"]], "ninguna": "no", "categorias": ["directa", "mas_amplia"], "dudosas": []}
+{"par": "2373:1", "idioma": "es", "origen": "entender", "destino": "infer", "aceptadas": [["1czj3af4", "4a8bedmz"]], "ninguna": "dudosa", "categorias": ["directa", "mas_estrecha"], "dudosas": [["1czj3af4", "vr4amxcb"]]}
+{"par": "861108:2", "idioma": "en", "origen": "honey", "destino": "cariño", "aceptadas": [["t9mr2g9z", "rxpztv47"]], "ninguna": "dudosa", "categorias": ["directa", "mas_amplia"], "dudosas": [["t9mr2g9z", "rfd9sbpz"]]}
+{"par": "892634:0", "idioma": "en", "origen": "plausible", "destino": "probable", "aceptadas": [["je7kd7zd", "qy9w1yqz"], ["je7kd7zd", "t3gqhh2b"]], "ninguna": "no", "categorias": ["directa"], "dudosas": []}
+{"par": "863382:3", "idioma": "en", "origen": "technology", "destino": "tecnología", "aceptadas": [["yqh8aw65", "cmtfkvka"]], "ninguna": "no", "categorias": ["directa"], "dudosas": [["r81rste1", "cmtfkvka"]]}
+{"par": "942244:0", "idioma": "en", "origen": "allowed", "destino": "permitir", "aceptadas": [], "ninguna": "si", "categorias": [], "dudosas": [["02skaqjz", "m571wyad"]]}
+{"par": "195:0", "idioma": "es", "origen": "ser", "destino": "be", "aceptadas": [["td7kj514", "jnjkv15r"]], "ninguna": "no", "categorias": ["directa"], "dudosas": []}
+{"par": "1659:1", "idioma": "es", "origen": "lado", "destino": "place", "aceptadas": [["bmcp4hsw", "g1c7cgcf"]], "ninguna": "no", "categorias": ["directa"], "dudosas": []}
+{"par": "33680:0", "idioma": "es", "origen": "escenificar", "destino": "stage", "aceptadas": [["a654ws90", "75s2x3hx"]], "ninguna": "no", "categorias": ["directa"], "dudosas": [["8mrwj0nf", "75s2x3hx"]]}
+{"par": "867157:8", "idioma": "en", "origen": "sake", "destino": "beneficio", "aceptadas": [["1aycbas5", "ts1t80dd"], ["1aycbas5", "cre5ycvx"]], "ninguna": "no", "categorias": ["directa", "mas_amplia", "mas_estrecha"], "dudosas": [["1aycbas5", "0vv0kgh3"]]}
+{"par": "878729:0", "idioma": "en", "origen": "departure", "destino": "salida", "aceptadas": [["g4g0fy7y", "z1372g3v"]], "ninguna": "no", "categorias": ["directa"], "dudosas": []}
+{"par": "906840:1", "idioma": "en", "origen": "mendacity", "destino": "mentira", "aceptadas": [["rsprc39g", "nkhphske"], ["rsprc39g", "2qs2tfzz"]], "ninguna": "no", "categorias": ["directa"], "dudosas": []}
+{"par": "8674:0", "idioma": "es", "origen": "primo", "destino": "cousin", "aceptadas": [["94mxr2cc", "gbrt6x67"], ["cm7rk7mc", "sv3jrnfd"], ["cm7rk7mc", "93zyfc7x"]], "ninguna": "no", "categorias": ["directa"], "dudosas": []}
+{"par": "9100:4", "idioma": "es", "origen": "condición", "destino": "term", "aceptadas": [["m7n5yx5k", "k7qk9e6b"]], "ninguna": "no", "categorias": ["directa", "mas_estrecha"], "dudosas": []}
+{"par": "861184:1", "idioma": "en", "origen": "that", "destino": "para que", "aceptadas": [["tn8mhgmp", "213r299w"]], "ninguna": "no", "categorias": ["directa"], "dudosas": []}
+{"par": "24529:0", "idioma": "es", "origen": "hablante", "destino": "speaker", "aceptadas": [["egpdd5h1", "vdh9yah8"], ["egpdd5h1", "3403db2h"]], "ninguna": "no", "categorias": ["directa", "mas_estrecha"], "dudosas": []}
+{"par": "870748:2", "idioma": "en", "origen": "center", "destino": "centro", "aceptadas": [["mb4jg34f", "9psx8mab"]], "ninguna": "no", "categorias": ["directa"], "dudosas": []}
+{"par": "863376:8", "idioma": "en", "origen": "environment", "destino": "clima", "aceptadas": [["s7h1gfa6", "895yzszd"]], "ninguna": "no", "categorias": ["directa"], "dudosas": []}
+{"par": "885663:5", "idioma": "en", "origen": "jail", "destino": "trena", "aceptadas": [["tgh3n85m", "q7mvch7c"]], "ninguna": "no", "categorias": ["directa"], "dudosas": []}
+{"par": "956521:8", "idioma": "en", "origen": "sign up", "destino": "alistarse", "aceptadas": [["m3zhm7dg", "djm7zwxx"]], "ninguna": "no", "categorias": ["directa"], "dudosas": [["ae0sd2kn", "djm7zwxx"], ["pfwc20t6", "djm7zwxx"]]}
+{"par": "25673:1", "idioma": "es", "origen": "desvergonzadamente", "destino": "cheekily", "aceptadas": [["92z9t3ww", "he9ngfrh"]], "ninguna": "no", "categorias": ["directa"], "dudosas": []}
+{"par": "903708:9", "idioma": "en", "origen": "pasture", "destino": "ademprio", "aceptadas": [["g7wvnksc", "835b75gz"]], "ninguna": "no", "categorias": ["directa", "mas_estrecha"], "dudosas": []}
+{"par": "868078:3", "idioma": "en", "origen": "wishy-washy", "destino": "vacilante", "aceptadas": [["qxg5cp0e", "y7feyp98"]], "ninguna": "no", "categorias": ["directa"], "dudosas": []}
+{"par": "915279:1", "idioma": "en", "origen": "dilapidated", "destino": "destartalado", "aceptadas": [["z8rpqh26", "k5gatvxr"]], "ninguna": "no", "categorias": ["directa"], "dudosas": []}
+{"par": "893470:1", "idioma": "en", "origen": "terminology", "destino": "terminología", "aceptadas": [["esefr9p7", "2hg46hbp"]], "ninguna": "no", "categorias": ["directa"], "dudosas": []}
+{"par": "872421:2", "idioma": "en", "origen": "standstill", "destino": "detenimiento", "aceptadas": [["r643zsqn", "m58bzvgy"]], "ninguna": "no", "categorias": ["directa", "mas_amplia"], "dudosas": [["r643zsqn", "rmhzscpg"]]}
+{"par": "900735:2", "idioma": "en", "origen": "stall", "destino": "casilla", "aceptadas": [], "ninguna": "si", "categorias": [], "dudosas": []}
+{"par": "892874:0", "idioma": "en", "origen": "repress", "destino": "reprimir", "aceptadas": [["7q4jfrkr", "gmzjgqb4"]], "ninguna": "no", "categorias": ["directa"], "dudosas": []}
+{"par": "929386:0", "idioma": "en", "origen": "coagulation", "destino": "coagulación", "aceptadas": [["mxvtpgbr", "1qgevq31"]], "ninguna": "no", "categorias": ["directa", "mas_amplia"], "dudosas": []}
+{"par": "798087:0", "idioma": "es", "origen": "perimetral", "destino": "perimetric", "aceptadas": [["syw443wf", "kkx9r5h5"]], "ninguna": "no", "categorias": ["directa"], "dudosas": []}
+{"par": "880926:2", "idioma": "en", "origen": "embrace", "destino": "embrazar", "aceptadas": [["67y1s4yh", "xwtqv7a9"]], "ninguna": "no", "categorias": ["directa", "mas_amplia"], "dudosas": []}
+{"par": "883111:3", "idioma": "en", "origen": "ladybird", "destino": "San Antonio", "aceptadas": [], "ninguna": "si", "categorias": [], "dudosas": []}
+{"par": "60942:0", "idioma": "es", "origen": "dieciseisavo", "destino": "sixteenth", "aceptadas": [["qh4rth9v", "w1r6d319"]], "ninguna": "no", "categorias": ["directa"], "dudosas": [["nvsbp4f5", "w1r6d319"], ["xc3qyb01", "w1r6d319"]]}
+{"par": "945678:0", "idioma": "en", "origen": "philanderer", "destino": "donjuán", "aceptadas": [["e1tf8n18", "1fy8z8y3"]], "ninguna": "no", "categorias": ["directa"], "dudosas": []}
+{"par": "906787:0", "idioma": "en", "origen": "fester", "destino": "enconarse", "aceptadas": [["jybhhj6m", "3qhsghph"]], "ninguna": "no", "categorias": ["directa"], "dudosas": []}
+{"par": "23549:0", "idioma": "es", "origen": "grafeno", "destino": "graphene", "aceptadas": [["7nbgd54c", "qttc3sj9"]], "ninguna": "no", "categorias": ["directa"], "dudosas": [["7nbgd54c", "54macf7d"]]}
+{"par": "929650:1", "idioma": "en", "origen": "ascertain", "destino": "acertar", "aceptadas": [["cvpm7670", "h70bxfq6"]], "ninguna": "no", "categorias": ["directa", "mas_estrecha", "mas_amplia"], "dudosas": [["cvpm7670", "8tfvwkcx"]]}
+{"par": "1214533:0", "idioma": "en", "origen": "antimonial", "destino": "antimonial", "aceptadas": [["9nk51b9p", "7dj9xh09"]], "ninguna": "dudosa", "categorias": ["directa", "mas_amplia"], "dudosas": []}
+{"par": "848611:0", "idioma": "es", "origen": "esterigma", "destino": "sterigma", "aceptadas": [["4r6h3a98", "j408ajtv"]], "ninguna": "no", "categorias": ["directa"], "dudosas": []}
+{"par": "14991:1", "idioma": "es", "origen": "ingenio", "destino": "ingeniosity", "aceptadas": [["h8gyvjth", "bge46a54"]], "ninguna": "no", "categorias": ["directa", "mas_estrecha", "mas_amplia"], "dudosas": []}
+{"par": "946738:2", "idioma": "en", "origen": "sullen", "destino": "fosco", "aceptadas": [], "ninguna": "si", "categorias": [], "dudosas": []}
+{"par": "23196:0", "idioma": "es", "origen": "meconio", "destino": "meconium", "aceptadas": [["v7dhb789", "0qc9aj3n"]], "ninguna": "no", "categorias": ["directa"], "dudosas": []}
+{"par": "75603:0", "idioma": "es", "origen": "aperitivo", "destino": "appetizer", "aceptadas": [["fn7sjbf9", "kmcy9w7a"]], "ninguna": "no", "categorias": ["directa"], "dudosas": []}
+{"par": "799659:0", "idioma": "es", "origen": "arquimédico", "destino": "Archimedean", "aceptadas": [["tjhqwp5b", "em6g8w0x"]], "ninguna": "no", "categorias": ["directa"], "dudosas": []}
+{"par": "8998:0", "idioma": "es", "origen": "criado", "destino": "servant", "aceptadas": [["8ry4nj49", "4bpwmd7m"], ["8ry4nj49", "52827xwe"]], "ninguna": "no", "categorias": ["directa", "mas_amplia"], "dudosas": []}
+{"par": "951564:4", "idioma": "en", "origen": "corral", "destino": "redil", "aceptadas": [["k51r4t8h", "tn9knvbq"]], "ninguna": "no", "categorias": ["directa"], "dudosas": []}
+{"par": "897796:9", "idioma": "en", "origen": "burner", "destino": "incinerador", "aceptadas": [["rqgansxa", "axnemzww"]], "ninguna": "no", "categorias": ["directa"], "dudosas": [["rqgansxa", "h0v7g2mf"]]}
+{"par": "939754:0", "idioma": "en", "origen": "continuum", "destino": "continuo", "aceptadas": [["s7ycs1mn", "arqqp4rw"]], "ninguna": "no", "categorias": ["directa", "mas_amplia"], "dudosas": []}
+{"par": "933956:0", "idioma": "en", "origen": "statute", "destino": "estatuto", "aceptadas": [["bqg87ban", "49nnvr2y"], ["x9fbek1r", "49nnvr2y"]], "ninguna": "no", "categorias": ["directa"], "dudosas": [["bqg87ban", "7k5by2av"]]}
