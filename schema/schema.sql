@@ -113,9 +113,18 @@ CREATE TABLE frecuencia (
     lema_id         INTEGER NOT NULL REFERENCES lema(id),
     fuente_id       INTEGER NOT NULL REFERENCES fuente(id),
     rango           INTEGER,
-    por_millon      REAL,
+    por_millon      REAL, lista TEXT NOT NULL DEFAULT 'subtitulos',
     PRIMARY KEY (lema_id, fuente_id)
 ) WITHOUT ROWID;
+
+CREATE TABLE frecuencia_combinada (
+    lema_id         INTEGER PRIMARY KEY REFERENCES lema(id),
+    zipf            REAL NOT NULL,      -- del promedio entre las listas del idioma
+    zipf_max        REAL NOT NULL,      -- en la lista donde es más frecuente: es la que
+                                        -- usa el corte, así algo es raro solo si lo es en todas
+    listas          INTEGER NOT NULL,   -- en cuántas aparece
+    libros_menos_subtitulos REAL        -- señal de registro: positivo, más escrito que hablado
+);
 
 CREATE TABLE fuente (
     id              INTEGER PRIMARY KEY,

@@ -25,6 +25,7 @@ from .ingest.kaikki import IngestaError
 
 ESQUEMA = db.RAIZ / "schema" / "schema.sql"
 CARPETA_RESPALDO = db.RAIZ / "data" / "work" / "respaldos"
+CARPETA_TRABAJO = db.RAIZ / "data" / "work"
 CARPETA_SALIDA = db.RAIZ / "data" / "out"
 FUENTES = ("kaikki", "frecuencia", "wordnet")
 TABLAS_STATUS = ("idioma", "fuente", "lema", "entrada_origen", "acepcion_candidata",
@@ -65,9 +66,13 @@ def cmd_ingest(args) -> int:
 def _ingest_frecuencia(conn, args) -> int:
     from .ingest import frecuencia
 
+    if args.lista not in frecuencia.LISTAS:
+        print(f"Error: falta --lista ({', '.join(frecuencia.LISTAS)})", file=sys.stderr)
+        return 2
     try:
         n = frecuencia.ingerir(conn, Path(args.archivo), args.idioma, config.cargar(args.config),
-                               args.fecha)
+                               args.fecha, args.lista, CARPETA_TRABAJO,
+                               lambda n, total: print(f"  {n}/{total} archivos", flush=True))
     except IngestaError as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 2
@@ -309,6 +314,7 @@ def construir_parser() -> argparse.ArgumentParser:
     s.add_argument("--fuente", choices=FUENTES, required=True)
     s.add_argument("--idioma", required=True)
     s.add_argument("--archivo", required=True, help=".jsonl o .jsonl.gz")
+    s.add_argument("--lista", help="para frecuencia: subtitulos, wikipedia o libros")
     s.add_argument("--fecha", help="fecha del volcado (por defecto, la del nombre del archivo)")
     s.add_argument("--limite", type=int, help="leer como máximo N líneas en esta corrida")
     s.add_argument("--sin-respaldo", action="store_true", help="no copiar la base al terminar")

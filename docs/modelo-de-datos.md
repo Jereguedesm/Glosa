@@ -71,7 +71,9 @@ Objetivo: ninguna acepción sin equivalente. Si no hay directo, se busca léxico
 Palabras base de una definición vacía: "apabullante: que apabulla" → "apabullar". El export las da en `definicion_base` para mostrar las dos juntas.
 
 ### frecuencia
-Rango y frecuencia por millón de cada lema según cada lista. Sirve para depurar y para decidir qué procesa primero el modelo. Suma el lema y sus formas; no distingue categorías ni cuenta locuciones. La lista actual sale de subtítulos: una palabra literaria puede no tener dato y estar perfectamente viva.
+Rango y frecuencia por millón de cada lema según cada lista. Sirve para depurar y para decidir qué procesa primero el modelo. Suma el lema y sus formas; no distingue categorías ni cuenta locuciones.
+
+`frecuencia_combinada` resume las tres listas en escala Zipf (logarítmica: 1 es una vez cada 100 millones de palabras): `zipf` es la del promedio y `zipf_max`, la de la lista donde la palabra es más frecuente. El corte usa `zipf_max`: algo es raro solo si lo es en todas. `libros_menos_subtitulos` es una señal de registro (positivo: más escrita que hablada); todavía no se usa.
 
 ### depuracion
 Marcas de depuración: entidad (lema o acepción), criterio, detalle (los valores que dispararon el criterio), efecto (`excluir` del export curado o solo `revisar`), etapa y versión. Los criterios están en [depuracion.md](depuracion.md).

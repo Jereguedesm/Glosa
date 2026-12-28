@@ -1,3 +1,4 @@
+import gzip
 import json
 
 import pytest
@@ -37,7 +38,8 @@ def base(con_datos):
 
 def _datos(conn):
     return {f[0]: (f[1], round(f[2])) for f in conn.execute(
-        "SELECT l.forma, f.rango, f.por_millon FROM frecuencia f JOIN lema l ON l.id = f.lema_id")}
+        "SELECT l.forma, f.rango, f.por_millon FROM frecuencia f JOIN lema l ON l.id = f.lema_id"
+        " WHERE f.lista = 'subtitulos'")}
 
 
 def test_suma_las_formas_y_es_idempotente(base, lista):
@@ -64,3 +66,33 @@ def test_pide_normalizar_antes(con_datos, lista):
         frecuencia.ingerir(con_datos, lista, "es", config.cargar())
     assert "frecuencia" not in stages.REGISTRO
     assert cli.FUENTES[1] == "frecuencia"
+
+
+def test_tres_listas_y_regla_protectora(base, lista, tmp_path):
+    cfg = config.cargar()
+    frecuencia.ingerir(base, lista, "es", cfg)
+    wiki = tmp_path / "wiki.tsv"
+    wiki.write_text("word\tcount\tarticles\ncasa\t999\t10\ncorrer\t1\t1\n", encoding="utf-8")
+    assert frecuencia.ingerir(base, wiki, "es", cfg, lista="wikipedia") == 2
+
+    libros = tmp_path / "libros"
+    libros.mkdir()
+    for n, lineas in enumerate((
+            # Mayúsculas, años viejos, etiquetas de categoría y palabras ajenas.
+            "Jagüel\t1900,900,9\t1950,30,3\t2000,20,2\njagüel\t2019,50,5\njagüel_NOUN\t2019,70,7\n",
+            "corrió\t1960,100,1\nxyz\t2000,5,1\nraro\t1800,7,1\n")):
+        with gzip.open(libros / f"spa-1-{n}.gz", "wt", encoding="utf-8") as f:
+            f.write(lineas)
+    (libros / "spa-totalcounts-1").write_text("\t1900,99999,1,1\t1950,400,1,1\t2019,600,1,1\t",
+                                              encoding="utf-8")
+    for _ in range(2):
+        assert frecuencia.ingerir(base, libros, "es", cfg, lista="libros", trabajo=tmp_path) == 2
+    datos = {f[0]: tuple(f)[1:] for f in base.execute(
+        "SELECT l.forma, c.zipf_max, c.listas, c.libros_menos_subtitulos"
+        " FROM frecuencia_combinada c JOIN lema l ON l.id = c.lema_id")}
+    # Solo está en los libros, 100 de cada 1000 palabras: no es rara.
+    assert datos["jagüel"][:2] == (8.0, 1) and datos["jagüel"][2] > 0
+    assert datos["correr"][1] == 3 and datos["correr"][2] < 0
+    assert datos["raro"][1] == 1
+    assert dict((c[0], c[3]) for c in frecuencia.cortes(base, [7.9]))["es"] == [3]
+    assert base.execute("SELECT COUNT(*) FROM fuente").fetchone()[0] == 3

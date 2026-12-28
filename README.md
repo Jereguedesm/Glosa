@@ -39,7 +39,7 @@ Comandos:
 | Comando | Qué hace |
 |---|---|
 | `glosa init` | Crea o migra la base y carga los idiomas de `config/idiomas.yaml`. |
-| `glosa ingest --fuente F --idioma I --archivo RUTA` | Ingiere un volcado ya descargado en `data/raw/` (`.jsonl` o `.jsonl.gz`); si se corta, retoma. Fuentes: `kaikki` y, después de la etapa `normalizacion`, `frecuencia` (listas "palabra cantidad"); `wordnet` está pendiente. Opciones: `--fecha`, `--limite N` (líneas), `--sin-respaldo`. |
+| `glosa ingest --fuente F --idioma I --archivo RUTA` | Ingiere un volcado ya descargado en `data/raw/` (`.jsonl` o `.jsonl.gz`); si se corta, retoma. Fuentes: `kaikki` y, después de la etapa `normalizacion`, `frecuencia` (con `--lista subtitulos`, `wikipedia` o `libros`); `wordnet` está pendiente. Opciones: `--fecha`, `--limite N` (líneas), `--sin-respaldo`. |
 | `glosa run --etapa X` | Corre una etapa. Opciones: `--limite N`, `--reintentar-errores`, `--sin-respaldo`. |
 | `glosa dudosos --etapa X` | Escribe un CSV con los lemas que la etapa marcó para revisar, con su conteo. |
 | `glosa pausar` | Termina la entrada en curso, para la corrida y libera la placa de video. |
@@ -106,6 +106,6 @@ data/                 fuera de git: raw/, work/, out/
 ## Licencias
 
 - **Código:** MIT ([LICENSE](LICENSE)).
-- **Datos:** CC BY-SA 4.0 ([LICENSE-DATA](LICENSE-DATA)), porque derivan de Wiktionary. Cada Release incluye su archivo de atribución con las fuentes, las fechas de volcado y las licencias.
+- **Datos:** CC BY-SA 4.0 ([LICENSE-DATA](LICENSE-DATA)), porque derivan de Wiktionary. Las frecuencias salen de [FrequencyWords](https://github.com/hermitdave/FrequencyWords) de Hermit Dave (CC BY-SA 4.0), [Wikipedia Word Frequency](https://github.com/IlyaSemenov/wikipedia-word-frequency) de Ilya Semenov (MIT) y [Google Books Ngram](https://storage.googleapis.com/books/ngrams/books/datasetsv3.html) (CC BY 3.0); fueron sumadas por entrada y combinadas. Cada Release incluye su archivo de atribución con las fuentes, las fechas de volcado y las licencias.
 
 Los datos no se guardan en git: se publican como archivos adjuntos en los [Releases](https://github.com/Jereguedesm/glosa/releases).

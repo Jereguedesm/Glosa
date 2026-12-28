@@ -1,58 +1,48 @@
-"""Ingesta de listas de frecuencia: "palabra cantidad" por línea.
+"""Ingesta de listas de frecuencia: subtítulos, Wikipedia y libros.
 
-La lista cuenta palabras sueltas, tal como aparecen en los textos. La frecuencia
+Cada lista cuenta palabras sueltas, tal como aparecen en los textos. La frecuencia
 de una entrada suma la de su lema y la de sus formas ("correr" + "corrió" +
 "corriendo"...), así que esta ingesta va después de la etapa normalizacion.
 
-Límites de la fuente: no distingue categorías ("vino" suma para el sustantivo y
-para "venir"), no cuenta locuciones y no separa mayúsculas. Sin dato no quiere
+Límites: no distinguen categorías ("vino" suma para el sustantivo y
+para "venir"), no cuentan locuciones y no separan mayúsculas. Sin dato no quiere
 decir que la palabra no se use.
 """
 
 from __future__ import annotations
 
+import hashlib
 import math
 import sqlite3
 from pathlib import Path
+from typing import Callable
 
 from .. import db
 from ..config import Config
+from . import ngrams
 from .comun import registrar_fuente, sha256_de
 from .kaikki import IngestaError
 
 
+LISTAS = ("subtitulos", "wikipedia", "libros")
+Avance = Callable[[int, int], None]
+
+
 def leer(ruta: Path) -> dict[str, int]:
+    """Lista de texto: la primera columna es la palabra y la segunda, la cantidad."""
     cuentas: dict[str, int] = {}
     with open(ruta, encoding="utf-8") as f:
         for linea in f:
-            palabra, _, n = linea.strip().rpartition(" ")
-            if palabra and n.isdigit():
-                palabra = palabra.casefold()
-                cuentas[palabra] = cuentas.get(palabra, 0) + int(n)
+            partes = linea.rstrip("\n").split("\t") if "\t" in linea else linea.split()
+            if len(partes) >= 2 and partes[1].isdigit():
+                palabra = partes[0].casefold()
+                cuentas[palabra] = cuentas.get(palabra, 0) + int(partes[1])
     return cuentas
 
 
-def ingerir(conn: sqlite3.Connection, ruta: Path, idioma: str, cfg: Config,
-            fecha: str | None = None) -> int:
-    """Carga la frecuencia de los lemas del idioma. Devuelve cuántos tienen dato."""
-    if not ruta.is_file():
-        raise IngestaError(f"no existe el archivo {ruta}")
-    if idioma not in {i.codigo for i in cfg.activos}:
-        raise IngestaError(f"el idioma '{idioma}' no está activo en la configuración")
-    if conn.execute("SELECT 1 FROM lema WHERE idioma = ? LIMIT 1", (idioma,)).fetchone() and not (
-            conn.execute("SELECT 1 FROM etapa_estado WHERE etapa = 'normalizacion' LIMIT 1").fetchone()):
-        raise IngestaError("primero corré la etapa normalizacion: hacen falta las formas de cada lema")
-    datos = cfg.idiomas[idioma].fuentes.get("frecuencia") or {}
-    nombre, licencia = datos.get("nombre"), datos.get("licencia")
-    if not nombre or not licencia or "por-definir" in (nombre, licencia):
-        raise IngestaError(f"falta nombre o licencia de la fuente frecuencia de '{idioma}'")
-    cuentas = leer(ruta)
-    total = sum(cuentas.values())
-    if not total:
-        raise IngestaError(f"{ruta} no tiene líneas 'palabra cantidad'")
-
-    # Cada lema junta sus formas distintas; el set evita contar dos veces una
-    # forma que figura con varias categorías.
+def _palabras(conn: sqlite3.Connection, idioma: str) -> dict[int, set[str]]:
+    """Cada lema con sus formas distintas; el set evita contar dos veces una
+    forma que figura con varias categorías."""
     palabras: dict[int, set[str]] = {}
     for lema_id, forma in conn.execute(
             "SELECT id, forma FROM lema l WHERE idioma = ? AND NOT EXISTS (SELECT 1 FROM depuracion d"
@@ -64,18 +54,86 @@ def ingerir(conn: sqlite3.Connection, ruta: Path, idioma: str, cfg: Config,
             " WHERE f.destino_lema_id IS NOT NULL AND l.idioma = ?", (idioma,)):
         if destino in palabras:
             palabras[destino].add(forma.casefold())
+    return palabras
+
+
+def ingerir(conn: sqlite3.Connection, ruta: Path, idioma: str, cfg: Config,
+            fecha: str | None = None, lista: str = "subtitulos",
+            trabajo: Path | None = None, al_avanzar: Avance | None = None) -> int:
+    """Carga una lista para los lemas del idioma. Devuelve cuántos tienen dato.
+
+    `ruta` es un archivo; para 'libros', la carpeta con los .gz del idioma
+    (`archivos` en la configuración) y su archivo de totales.
+    """
+    if not ruta.exists():
+        raise IngestaError(f"no existe {ruta}")
+    if idioma not in {i.codigo for i in cfg.activos}:
+        raise IngestaError(f"el idioma '{idioma}' no está activo en la configuración")
+    if not conn.execute("SELECT 1 FROM etapa_estado WHERE etapa = 'normalizacion' LIMIT 1").fetchone():
+        raise IngestaError("primero corré la etapa normalizacion: hacen falta las formas de cada lema")
+    datos = (cfg.idiomas[idioma].fuentes.get("frecuencia") or {}).get(lista) or {}
+    nombre, licencia = datos.get("nombre"), datos.get("licencia")
+    if not nombre or not licencia:
+        raise IngestaError(f"falta nombre o licencia de la lista '{lista}' de '{idioma}'")
+    palabras = _palabras(conn, idioma)
+
+    if lista == "libros":
+        archivos = sorted(ruta.glob(datos["archivos"]))
+        totales = ruta / datos["totales"]
+        if not archivos or not totales.is_file():
+            raise IngestaError(f"faltan en {ruta} los archivos {datos['archivos']} o {datos['totales']}")
+        vocabulario = set().union(*palabras.values()) if palabras else set()
+        cuentas = ngrams.contar(archivos, vocabulario, trabajo or ruta, al_avanzar=al_avanzar)
+        total = ngrams.leer_total(totales)
+        huella = hashlib.sha256("".join(
+            f"{a.name}:{a.stat().st_size}\n" for a in archivos).encode()).hexdigest()
+    else:
+        cuentas = leer(ruta)
+        total, huella = sum(cuentas.values()), sha256_de(ruta)
+    if not total:
+        raise IngestaError(f"{ruta} no tiene conteos legibles")
+
     suma = {i: sum(cuentas.get(p, 0) for p in ps) for i, ps in palabras.items()}
     rangos = {n: r for r, n in enumerate(sorted({n for n in suma.values() if n}, reverse=True), 1)}
     filas = [(i, rangos[n], n * 1e6 / total) for i, n in suma.items() if n]
 
     with db.transaccion(conn):
         fuente_id = registrar_fuente(conn, nombre=nombre, licencia=licencia, idioma=idioma,
-                                     url=datos.get("url"), fecha_volcado=fecha,
-                                     sha256=sha256_de(ruta))
-        conn.execute("DELETE FROM frecuencia WHERE fuente_id = ?", (fuente_id,))
-        conn.executemany("INSERT INTO frecuencia (lema_id, fuente_id, rango, por_millon)"
-                         f" VALUES (?, {int(fuente_id)}, ?, ?)", filas)
+                                     url=datos.get("url"), fecha_volcado=fecha, sha256=huella)
+        # Una versión nueva de la lista reemplaza a la anterior.
+        conn.execute("DELETE FROM frecuencia WHERE lista = ? AND fuente_id IN"
+                     " (SELECT id FROM fuente WHERE idioma = ?)", (lista, idioma))
+        conn.executemany("INSERT INTO frecuencia (lema_id, fuente_id, lista, rango, por_millon)"
+                         f" VALUES (?, {int(fuente_id)}, '{lista}', ?, ?)", filas)
+        _combinar(conn, idioma)
     return len(filas)
+
+
+def _combinar(conn: sqlite3.Connection, idioma: str) -> None:
+    """Rehace el resumen por lema con todas las listas cargadas del idioma."""
+    valores: dict[int, dict[str, float]] = {}
+    for lema_id, lista, pm in conn.execute(
+            "SELECT f.lema_id, f.lista, f.por_millon FROM frecuencia f JOIN fuente u"
+            " ON u.id = f.fuente_id WHERE u.idioma = ?", (idioma,)):
+        valores.setdefault(lema_id, {})[lista] = pm
+    piso: dict[str, float] = {}     # lo menos que registra cada lista
+    for v in valores.values():
+        for lista, pm in v.items():
+            piso[lista] = min(pm, piso.get(lista, pm))
+
+    def diferencia(v: dict[str, float]) -> float | None:
+        # Si falta en una de las dos se usa el piso de esa lista: la diferencia
+        # real es esa o mayor.
+        if not {"libros", "subtitulos"} <= piso.keys() or not {"libros", "subtitulos"} & v.keys():
+            return None
+        return round(zipf(v.get("libros", piso["libros"]))
+                     - zipf(v.get("subtitulos", piso["subtitulos"])), 3)
+
+    conn.execute("DELETE FROM frecuencia_combinada WHERE lema_id IN"
+                 " (SELECT id FROM lema WHERE idioma = ?)", (idioma,))
+    conn.executemany("INSERT INTO frecuencia_combinada VALUES (?, ?, ?, ?, ?)", (
+        (i, round(zipf(sum(v.values()) / len(piso)), 3), round(zipf(max(v.values())), 3), len(v),
+         diferencia(v)) for i, v in valores.items()))
 
 
 def zipf(por_millon: float) -> float:
@@ -85,15 +143,15 @@ def zipf(por_millon: float) -> float:
 
 def cortes(conn: sqlite3.Connection, minimos: list[float]) -> list[tuple[str, int, int, list[int]]]:
     """Por idioma: entradas de una palabra, locuciones, y cuántas de las primeras
-    quedarían con cada mínimo de zipf. Solo informa, no marca nada."""
+    quedarían con cada mínimo de zipf en alguna lista. Solo informa, no marca nada."""
     salida = []
     for (idioma,) in conn.execute("SELECT codigo FROM idioma ORDER BY codigo").fetchall():
         filas = conn.execute(
-            "SELECT instr(l.forma, ' ') > 0, (SELECT MAX(f.por_millon) FROM frecuencia f"
-            " WHERE f.lema_id = l.id) FROM lema l WHERE l.idioma = ? AND NOT EXISTS ("
+            "SELECT instr(l.forma, ' ') > 0, f.zipf_max FROM lema l LEFT JOIN frecuencia_combinada f"
+            " ON f.lema_id = l.id WHERE l.idioma = ? AND NOT EXISTS ("
             "SELECT 1 FROM depuracion d WHERE d.entidad = 'lema'"
             " AND d.entidad_id = CAST(l.id AS TEXT) AND d.efecto = 'excluir')", (idioma,)).fetchall()
         valores = [f[1] for f in filas if not f[0]]
         salida.append((idioma, len(valores), len(filas) - len(valores),
-                       [sum(v is not None and zipf(v) >= m for v in valores) for m in minimos]))
+                       [sum(v is not None and v >= m for v in valores) for m in minimos]))
     return salida

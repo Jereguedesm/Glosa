@@ -26,10 +26,21 @@ idiomas:
         nombre: kaikki-en-wiktionary
         licencia: CC BY-SA 4.0
       frecuencia:
-        # Listas de Hermit Dave sobre OpenSubtitles 2018: habla, poco léxico literario.
-        nombre: frequencywords-2018-es
-        url: https://github.com/hermitdave/FrequencyWords/tree/master/content/2018/es
-        licencia: CC BY-SA 4.0
+        # Tres listas con sesgos distintos: una palabra es rara solo si lo es en todas.
+        subtitulos:
+          nombre: frequencywords-2018-es
+          url: https://github.com/hermitdave/FrequencyWords/tree/master/content/2018/es
+          licencia: CC BY-SA 4.0
+        wikipedia:
+          nombre: wikipedia-word-frequency-es
+          url: https://github.com/IlyaSemenov/wikipedia-word-frequency
+          licencia: MIT
+        libros:
+          nombre: google-books-ngram-2020-es
+          url: https://storage.googleapis.com/books/ngrams/books/datasetsv3.html
+          licencia: CC BY 3.0
+          archivos: "spa-1-*.gz"
+          totales: spa-totalcounts-1
       wordnet:
         # Opcional: Multilingual Central Repository (MCR) para enlazar a CILI.
         nombre: por-definir
@@ -74,10 +85,21 @@ idiomas:
         url: https://kaikki.org/dictionary/rawdata.html
         licencia: CC BY-SA 4.0
       frecuencia:
-        # Listas de Hermit Dave sobre OpenSubtitles 2018: habla, poco léxico literario.
-        nombre: frequencywords-2018-en
-        url: https://github.com/hermitdave/FrequencyWords/tree/master/content/2018/en
-        licencia: CC BY-SA 4.0
+        # Tres listas con sesgos distintos: una palabra es rara solo si lo es en todas.
+        subtitulos:
+          nombre: frequencywords-2018-en
+          url: https://github.com/hermitdave/FrequencyWords/tree/master/content/2018/en
+          licencia: CC BY-SA 4.0
+        wikipedia:
+          nombre: wikipedia-word-frequency-en
+          url: https://github.com/IlyaSemenov/wikipedia-word-frequency
+          licencia: MIT
+        libros:
+          nombre: google-books-ngram-2020-en
+          url: https://storage.googleapis.com/books/ngrams/books/datasetsv3.html
+          licencia: CC BY 3.0
+          archivos: "eng-1-*.gz"
+          totales: eng-totalcounts-1
       wordnet:
         # Opcional: Open English WordNet, con enlaces a CILI.
         nombre: por-definir

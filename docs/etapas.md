@@ -22,7 +22,7 @@ El procesamiento es una cadena de etapas que se corren de a una con `glosa run -
 | 2 | `acepciones` | pendiente | Asigna ID a cada acepción, reusando el de `acepcion_origen` si ya existía. |
 | 3 | `relaciones` | pendiente | Asigna sinónimos, antónimos e hiperónimos a acepciones. Los que la fuente da a nivel de palabra se asignan comparando definiciones; lo ambiguo va a `relacion_sin_resolver`. |
 | 4 | `traducciones` | pendiente | Engancha cada fila de las tablas de traducción de en.wiktionary a la acepción correcta usando su glosa, con categoría provisoria. |
-| — | `ingest --fuente frecuencia` | **implementada** | Después de `normalizacion`: suma por entrada la frecuencia de su lema y sus formas. |
+| — | `ingest --fuente frecuencia` | **implementada** | Después de `normalizacion`: suma por entrada la frecuencia de su lema y sus formas, en cada lista, y arma el resumen `frecuencia_combinada`. |
 | 6 | `circulares` | **implementada** | Separa las definiciones que usan una palabra de su familia: correctas, fórmulas vacías que se enlazan a su palabra base (`definicion_enlace`) y las que no tienen base, que se marcan. |
 | 7 | `depuracion` | pendiente | Aplica los criterios de [depuracion.md](depuracion.md). |
 | 8 | `modelo_circulares` | pendiente | Modelo local: reescribe las definiciones vacías sin palabra base. |

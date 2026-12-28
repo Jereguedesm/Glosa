@@ -76,9 +76,9 @@ def exportar(conn: sqlite3.Connection, destino: str | Path, nivel: str = "comple
     if nivel == "curado":
         condiciones.append(f"NOT {_EXCLUIDA}")
     if zipf_minimo is not None:     # las listas no cuentan locuciones: no se cortan
-        condiciones.append("(instr(l.forma, ' ') > 0 OR EXISTS (SELECT 1 FROM frecuencia f"
-                           " WHERE f.lema_id = l.id AND f.por_millon >= ?))")
-        params = (10 ** (zipf_minimo - 3),)
+        condiciones.append("(instr(l.forma, ' ') > 0 OR EXISTS (SELECT 1 FROM frecuencia_combinada f"
+                           " WHERE f.lema_id = l.id AND f.zipf_max >= ?))")
+        params = (zipf_minimo,)
     filtro = f"WHERE {' AND '.join(condiciones)}" if condiciones else ""
     sql = (
         "SELECT a.*, l.forma, l.idioma, l.pos, l.tipo_entrada"
