@@ -195,6 +195,24 @@ CREATE TABLE marca_candidata (
 
 CREATE TABLE migracion ( version INTEGER PRIMARY KEY, nombre TEXT NOT NULL, aplicada_en TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')));
 
+CREATE TABLE par_traduccion (
+    entrada_id      INTEGER NOT NULL REFERENCES entrada_origen(id),
+    fila            INTEGER NOT NULL,   -- posición en la tabla de la entrada
+    origen_lema_id  INTEGER NOT NULL REFERENCES lema(id),
+    destino_lema_id INTEGER REFERENCES lema(id),
+    palabra         TEXT NOT NULL,      -- la traducción tal como está en la fuente
+    sentido         TEXT,               -- glosa o número de acepción que da la fuente
+    por_forma       INTEGER NOT NULL DEFAULT 0 CHECK (por_forma IN (0, 1)),
+                                        -- la fuente da una forma y se pasó a su lema
+    estado          TEXT NOT NULL CHECK (estado IN (
+                        'modelo',       -- tiene que decidir el modelo
+                        'directa',      -- una acepción por lado y se listan mutuamente
+                        'repetida',     -- el mismo par ya está en otra fila
+                        'sin_destino')),-- la traducción no es una entrada vigente
+    PRIMARY KEY (entrada_id, fila),
+    CHECK ((destino_lema_id IS NULL) = (estado = 'sin_destino'))
+) WITHOUT ROWID;
+
 CREATE TABLE relacion (
     origen_id       TEXT NOT NULL REFERENCES acepcion(id),
     destino_id      TEXT NOT NULL REFERENCES acepcion(id),
@@ -256,6 +274,8 @@ CREATE INDEX forma_destino ON forma (destino_lema_id);
 CREATE INDEX generacion_entidad ON generacion (entidad_id, tarea);
 
 CREATE INDEX lema_idioma_forma ON lema (idioma, forma);
+
+CREATE INDEX par_traduccion_estado ON par_traduccion (estado);
 
 CREATE INDEX relacion_destino ON relacion (destino_id);
 

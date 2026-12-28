@@ -6,6 +6,7 @@ from .base import Detener, Etapa, EtapaNoImplementada, Resultado, ejecutar
 from .circulares import Circulares
 from .modelo_ejemplos import ModeloEjemplos
 from .normalizacion import Normalizacion
+from .pares import Pares
 from .pendientes import (
     Acepciones,
     Depuracion,
@@ -19,6 +20,7 @@ from .registro import Registro
 ORDEN: list[type[Etapa]] = [
     Normalizacion,
     Registro,
+    Pares,
     Acepciones,
     Relaciones,
     Traducciones,

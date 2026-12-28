@@ -33,7 +33,7 @@ glosa esquema --escribir
 pytest
 ```
 
-Etapas, en orden: `normalizacion`, `registro`, `acepciones`, `relaciones`, `traducciones`, `circulares`, `depuracion`, `modelo_circulares`, `modelo_ejemplos`, `modelo_equivalencias`. Ver `docs/etapas.md`.
+Etapas, en orden: `normalizacion`, `registro`, `pares`, `acepciones`, `relaciones`, `traducciones`, `circulares`, `depuracion`, `modelo_circulares`, `modelo_ejemplos`, `modelo_equivalencias`. Ver `docs/etapas.md`.
 
 ## Modelo de datos (resumen)
 
@@ -42,6 +42,7 @@ Etapas, en orden: `normalizacion`, `registro`, `acepciones`, `relaciones`, `trad
 - `lema`: forma + idioma + UPOS + tipo de entrada.
 - `entrada_origen`, `acepcion_candidata`: lo leído del volcado, todavía sin ID.
 - `marca_candidata`: registro, uso y región de cada candidata.
+- `par_traduccion`: cada fila de traducción de la fuente, con lo que resolvió el código.
 - `forma`: forma flexionada o variante → su entrada.
 - `id_emitido`: todo ID emitido, para siempre.
 - `acepcion`: ID opaco, lema, definición, idioma de la definición, enlace CILI, origen.
