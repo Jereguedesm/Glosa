@@ -35,7 +35,7 @@ def _leer(salida: dict, n_origen: int, n_destino: int) -> dict:
 
 class ModeloEquivalencias(Etapa):
     nombre = "modelo_equivalencias"
-    version = "2"
+    version = "3"
     descripcion = "Modelo local: elige las acepciones de cada par y clasifica la equivalencia."
     usa_modelo = True
     aviso_cada = 25

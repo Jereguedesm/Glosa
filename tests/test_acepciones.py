@@ -80,6 +80,22 @@ def test_pronominal_se_enlaza_a_su_verbo_sin_definicion(conn, tmp_path):
                         " AND efecto = 'revisar'").fetchone()[0] == 1
 
 
+def test_acepcion_de_origen_por_numero_en_otra_etimologia(conn, tmp_path):
+    from glosa.stages.traducciones import _numeros, acepciones_de_origen
+    def ladron(n, glosas):
+        return {"word": "ladrón", "pos": "noun", "etymology_number": n, "senses": [
+            {"glosses": [g], "sense_index": str(i)} for i, g in enumerate(glosas, 1)]}
+    _ingerir(conn, tmp_path, "es", [ladron(1, ["Que roba.", "Portillo de un río."]),
+                                    ladron(2, ["Regleta, zapatilla."])])
+    _correr(conn, "normalizacion", "acepciones")
+    segunda = conn.execute("SELECT MAX(id) FROM entrada_origen").fetchone()[0]
+    def de(sentido):
+        return [d for _, d in acepciones_de_origen(conn, segunda, sentido)]
+    assert de("1") == ["Regleta, zapatilla.", "Que roba."]
+    assert len(de(None)) == 3
+    assert _numeros("1,3") == {"1", "3"} and _numeros("2-4") == {"2", "3", "4"}
+
+
 class _Falso:
     nombre = "falso"
 
