@@ -51,15 +51,38 @@ def cmd_ingest(args) -> int:
     if args.fuente == "kaikki":
         return _ingest_kaikki(conn, args)
     if args.fuente == "frecuencia":
-        from .ingest import frecuencia as modulo
-    else:
-        from .ingest import wordnet as modulo
+        return _ingest_frecuencia(conn, args)
+    from .ingest import wordnet as modulo
     try:
         n = modulo.ingerir(conn, Path(args.archivo), args.idioma)
     except NotImplementedError as exc:
         print(f"Sin implementar: {exc}", file=sys.stderr)
         return 2
     print(f"Ingeridas {n} entradas.")
+    return 0
+
+
+def _ingest_frecuencia(conn, args) -> int:
+    from .ingest import frecuencia
+
+    try:
+        n = frecuencia.ingerir(conn, Path(args.archivo), args.idioma, config.cargar(args.config),
+                               args.fecha)
+    except IngestaError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 2
+    print(f"Frecuencia cargada: {n} entradas de '{args.idioma}' tienen dato.")
+    return 0
+
+
+def cmd_cortes(args) -> int:
+    from .ingest import frecuencia
+
+    print("Entradas de una palabra que quedarían con cada mínimo de zipf (no se aplica nada):")
+    for idioma, palabras, locuciones, quedan in frecuencia.cortes(_abrir(args), args.zipf):
+        print(f"  {idioma}  total {palabras} (más {locuciones} locuciones, sin dato posible)")
+        for minimo, n in zip(args.zipf, quedan):
+            print(f"      zipf >= {minimo:<4g} {n:>8}  ({100 * n / palabras if palabras else 0:.1f} %)")
     return 0
 
 
@@ -256,7 +279,7 @@ def cmd_export(args) -> int:
         return 2
     destino = Path(args.salida) if args.salida else (
         CARPETA_SALIDA / f"glosa-{args.nivel}-{__version__}.jsonl")
-    n = jsonl.exportar(conn, destino, args.nivel)
+    n = jsonl.exportar(conn, destino, args.nivel, args.zipf_minimo)
     print(f"Exportadas {n} acepciones ({args.nivel}) a {destino}.")
     return 0
 
@@ -309,6 +332,10 @@ def construir_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("status", help="estado de la base y las etapas").set_defaults(func=cmd_status)
 
+    s = sub.add_parser("cortes", help="cuántas entradas quedarían con cada corte de frecuencia")
+    s.add_argument("--zipf", type=float, nargs="+", default=[1, 2, 3])
+    s.set_defaults(func=cmd_cortes)
+
     s = sub.add_parser("dudosos", help="lista los lemas que una etapa marcó para revisar")
     s.add_argument("--etapa", required=True)
     s.add_argument("--salida", help="archivo CSV (por defecto data/out/dudosos-<etapa>.csv)")
@@ -316,6 +343,8 @@ def construir_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("export", help="exporta la base")
     s.add_argument("--nivel", choices=jsonl.NIVELES, default="completo")
+    s.add_argument("--zipf-minimo", type=float,
+                   help="dejar afuera las palabras menos frecuentes (las locuciones quedan)")
     s.add_argument("--formato", choices=("jsonl", "sqlite", "tesela"), default="jsonl")
     s.add_argument("--salida", help="archivo de salida")
     s.set_defaults(func=cmd_export)

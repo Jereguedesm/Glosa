@@ -65,13 +65,21 @@ def _entrada(conn: sqlite3.Connection, a: sqlite3.Row) -> dict:
     }
 
 
-def exportar(conn: sqlite3.Connection, destino: str | Path, nivel: str = "completo") -> int:
+def exportar(conn: sqlite3.Connection, destino: str | Path, nivel: str = "completo",
+             zipf_minimo: float | None = None) -> int:
     """Escribe el JSONL y devuelve cuántas acepciones exportó."""
     if nivel not in NIVELES:
         raise ValueError(f"nivel inválido: {nivel} (opciones: {', '.join(NIVELES)})")
     destino = Path(destino)
     destino.parent.mkdir(parents=True, exist_ok=True)
-    filtro = f"WHERE NOT {_EXCLUIDA}" if nivel == "curado" else ""
+    condiciones, params = [], ()
+    if nivel == "curado":
+        condiciones.append(f"NOT {_EXCLUIDA}")
+    if zipf_minimo is not None:     # las listas no cuentan locuciones: no se cortan
+        condiciones.append("(instr(l.forma, ' ') > 0 OR EXISTS (SELECT 1 FROM frecuencia f"
+                           " WHERE f.lema_id = l.id AND f.por_millon >= ?))")
+        params = (10 ** (zipf_minimo - 3),)
+    filtro = f"WHERE {' AND '.join(condiciones)}" if condiciones else ""
     sql = (
         "SELECT a.*, l.forma, l.idioma, l.pos, l.tipo_entrada"
         " FROM acepcion a JOIN lema l ON l.id = a.lema_id "
@@ -80,7 +88,7 @@ def exportar(conn: sqlite3.Connection, destino: str | Path, nivel: str = "comple
     n = 0
     tmp = destino.with_suffix(destino.suffix + ".tmp")
     with open(tmp, "w", encoding="utf-8", newline="\n") as f:
-        for a in conn.execute(sql):
+        for a in conn.execute(sql, params):
             f.write(json.dumps(_entrada(conn, a), ensure_ascii=False) + "\n")
             n += 1
     tmp.replace(destino)  # escritura atómica: nunca queda un archivo a medias

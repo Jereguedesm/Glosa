@@ -9,7 +9,6 @@ from .normalizacion import Normalizacion
 from .pendientes import (
     Acepciones,
     Depuracion,
-    Frecuencia,
     ModeloCirculares,
     ModeloEquivalencias,
     Relaciones,
@@ -21,7 +20,6 @@ ORDEN: list[type[Etapa]] = [
     Acepciones,
     Relaciones,
     Traducciones,
-    Frecuencia,
     Circulares,
     Depuracion,
     ModeloCirculares,

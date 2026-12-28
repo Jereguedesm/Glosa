@@ -39,12 +39,13 @@ Comandos:
 | Comando | Qué hace |
 |---|---|
 | `glosa init` | Crea o migra la base y carga los idiomas de `config/idiomas.yaml`. |
-| `glosa ingest --fuente F --idioma I --archivo RUTA` | Ingiere un volcado ya descargado en `data/raw/` (`.jsonl` o `.jsonl.gz`); si se corta, retoma. Por ahora solo `kaikki`; `frecuencia` y `wordnet` están pendientes. Opciones: `--fecha`, `--limite N` (líneas), `--sin-respaldo`. |
+| `glosa ingest --fuente F --idioma I --archivo RUTA` | Ingiere un volcado ya descargado en `data/raw/` (`.jsonl` o `.jsonl.gz`); si se corta, retoma. Fuentes: `kaikki` y, después de la etapa `normalizacion`, `frecuencia` (listas "palabra cantidad"); `wordnet` está pendiente. Opciones: `--fecha`, `--limite N` (líneas), `--sin-respaldo`. |
 | `glosa run --etapa X` | Corre una etapa. Opciones: `--limite N`, `--reintentar-errores`, `--sin-respaldo`. |
 | `glosa dudosos --etapa X` | Escribe un CSV con los lemas que la etapa marcó para revisar, con su conteo. |
 | `glosa pausar` | Termina la entrada en curso, para la corrida y libera la placa de video. |
 | `glosa reanudar` | Sigue las etapas del modelo local donde quedaron. |
 | `glosa avance` | Cuánto va, cuánto falta y cuántas horas quedan de las etapas del modelo. |
+| `glosa cortes [--zipf 1 2 3]` | Cuántas entradas quedarían con cada corte de frecuencia. Para aplicarlo: `glosa export --zipf-minimo N`. |
 | `glosa status` | Cuenta filas y muestra cuántas entidades hizo, falló o tiene pendientes cada etapa. |
 | `glosa export --nivel completo\|curado` | Exporta a JSONL (SQLite y el formato de Tesela llegan después). |
 | `glosa esquema --escribir` | Regenera `schema/schema.sql` desde las migraciones. |
@@ -95,9 +96,9 @@ data/                 fuera de git: raw/, work/, out/
 ## Hoja de ruta
 
 1. ~~Esqueleto: esquema, IDs, motor de etapas, CLI, tests.~~
-2. ~~Ingesta de Wiktionary en español e inglés (kaikki.org)~~ y de listas de frecuencia.
+2. ~~Ingesta de Wiktionary en español e inglés (kaikki.org) y de listas de frecuencia.~~
 3. ~~Normalización~~, acepciones con ID, relaciones y traducciones.
-4. Frecuencia, circulares y depuración.
+4. Circulares y depuración.
 5. Modelo local (Ollama): reescritura de circulares, ejemplos y confirmación de equivalencias.
 6. Revisión por muestras y primera publicación como Release.
 7. Integración en Tesela.

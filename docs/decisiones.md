@@ -22,3 +22,4 @@ Registro de decisiones de diseño, con su motivo. Las nuevas van al final.
 18. **Ejemplos solo para verbos.** Ni sustantivos ni el resto de las categorías.
 19. **Largo máximo.** El prompt pide 25 palabras por definición y se rechaza lo que pase de 40; en los ejemplos, 20. Lo que se pasa se vuelve a pedir una vez, no se recorta.
 20. **Pausar es parte del diseño.** El modelo se llama fuera de la transacción, así la base no queda bloqueada, y cada entrada se confirma sola. La pausa es un archivo junto a la base que la corrida mira entre entradas; el aviso de "corriendo" es un bloqueo del sistema operativo, que desaparece solo si el proceso muere.
+21. **Frecuencias de FrequencyWords (OpenSubtitles 2018).** Misma licencia que los datos de Glosa. Se descartó wordfreq, más equilibrada, porque su autora pide que no se use con IA generativa. El corte por frecuencia es opcional al exportar (`--zipf-minimo`) y no marca ni borra nada.

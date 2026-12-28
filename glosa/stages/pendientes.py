@@ -33,12 +33,6 @@ class Traducciones(_Pendiente):
                    "con categoría provisoria (directa, léxica o cultural).")
 
 
-class Frecuencia(_Pendiente):
-    nombre = "frecuencia"
-    descripcion = "Asigna rango de frecuencia por lema a partir de las listas ingeridas."
-    entidades_sql = "SELECT CAST(id AS TEXT) AS id FROM lema ORDER BY lema.id"
-
-
 class Depuracion(_Pendiente):
     nombre = "depuracion"
     descripcion = ("Aplica los criterios medibles de docs/depuracion.md y marca con motivo; "

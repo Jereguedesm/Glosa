@@ -26,8 +26,10 @@ idiomas:
         nombre: kaikki-en-wiktionary
         licencia: CC BY-SA 4.0
       frecuencia:
-        nombre: por-definir
-        licencia: por-definir
+        # Listas de Hermit Dave sobre OpenSubtitles 2018: habla, poco léxico literario.
+        nombre: frequencywords-2018-es
+        url: https://github.com/hermitdave/FrequencyWords/tree/master/content/2018/es
+        licencia: CC BY-SA 4.0
       wordnet:
         # Opcional: Multilingual Central Repository (MCR) para enlazar a CILI.
         nombre: por-definir
@@ -72,8 +74,10 @@ idiomas:
         url: https://kaikki.org/dictionary/rawdata.html
         licencia: CC BY-SA 4.0
       frecuencia:
-        nombre: por-definir
-        licencia: por-definir
+        # Listas de Hermit Dave sobre OpenSubtitles 2018: habla, poco léxico literario.
+        nombre: frequencywords-2018-en
+        url: https://github.com/hermitdave/FrequencyWords/tree/master/content/2018/en
+        licencia: CC BY-SA 4.0
       wordnet:
         # Opcional: Open English WordNet, con enlaces a CILI.
         nombre: por-definir

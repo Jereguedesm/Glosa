@@ -33,7 +33,7 @@ glosa esquema --escribir
 pytest
 ```
 
-Etapas, en orden: `normalizacion`, `acepciones`, `relaciones`, `traducciones`, `frecuencia`, `circulares`, `depuracion`, `modelo_circulares`, `modelo_ejemplos`, `modelo_equivalencias`. Ver `docs/etapas.md`.
+Etapas, en orden: `normalizacion`, `acepciones`, `relaciones`, `traducciones`, `circulares`, `depuracion`, `modelo_circulares`, `modelo_ejemplos`, `modelo_equivalencias`. Ver `docs/etapas.md`.
 
 ## Modelo de datos (resumen)
 
