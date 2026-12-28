@@ -43,3 +43,6 @@ Registro de decisiones de diseño, con su motivo. Las nuevas van al final.
     - Medida con el código de producción sobre los 496 pares: el primer paso resuelve 1 de cada 4 sin el modelo y no suma errores. Publicado, 13 mal de 465 (2,8 %; 2,6 % ponderado por uso); confirmado, 6 de 374.
     - La caché unificada de llama-server (`-kvu`) baja la pregunta de una letra de 0,18 a 0,12 s y multiplica por 10 el segundo modelo de vectores. Cambia la letra en un 3 % de los pares, sin cambiar la cantidad de errores.
     - Todas las equivalencias quedan como directas (punto 33). Distinguir más amplia o más estrecha queda para otra etapa.
+36. **Resultado de la corrida completa de equivalencias (28/12/2026).** 98.997 pares sin errores de proceso: 74.774 confirmados, 17.635 provisorios y 6.588 retenidos (6,7 %; se proyectaba cerca del 5 %).
+    - Medido con 160 pares sorteados después de la corrida y anotados a ciegas por Claude, sin revisión humana: publicadas, 4 mal y 11 dudosas de 126 (3,2 %; 3,4 % si se pesa cada estrato por su tamaño; margen del 95 %: 1 a 8 %). De las confirmadas, 3 mal de 108. La meta era 5 % o menos: la estimación la cumple, pero el margen no la asegura.
+    - Las cuatro malas son palabras de destino a las que les falta la acepción correcta en Wiktionary: el sistema elige la más cercana en vez de «ninguna».

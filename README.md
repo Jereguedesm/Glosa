@@ -4,7 +4,7 @@ Diccionario abierto español-inglés, indexado por acepción y depurado.
 
 Glosa toma el contenido de Wiktionary, lo ordena por **acepción** (no por palabra), le da a cada acepción un identificador propio y estable, enlaza sinónimos, antónimos y equivalencias entre idiomas acepción por acepción, y marca el ruido en vez de borrarlo. Está pensado para integrarse a [Tesela](https://github.com/Jereguedesm/Tesela) y para sumar más idiomas (alemán, portugués) sin rehacer nada.
 
-> **Estado:** esqueleto. Están el esquema de la base, los IDs, el motor de etapas reanudable, la línea de comandos, la ingesta de Wiktionary, la separación de formas y variantes, la detección de definiciones circulares y el export JSONL. El resto de las etapas todavía no está implementado. Ver [Hoja de ruta](#hoja-de-ruta).
+> **Estado:** en desarrollo. Están la ingesta de Wiktionary, las acepciones con ID, los ejemplos para verbos y las equivalencias por acepción. Faltan los sinónimos y antónimos, parte de la depuración, la reescritura de definiciones circulares y el formato de Tesela. Ver [Hoja de ruta](#hoja-de-ruta).
 
 ## Qué lo distingue
 
@@ -18,9 +18,9 @@ Glosa toma el contenido de Wiktionary, lo ordena por **acepción** (no por palab
 
 ## Calidad de los datos
 
-> **Glosa es un trabajo en curso y tiene errores.** Los ejemplos y las equivalencias que escribió un modelo de lenguaje no fueron revisados por personas. En una muestra al azar, cerca de 1 de cada 5 estaba mal. No los uses como única referencia.
+> **Glosa es un trabajo en curso y tiene errores.** Los ejemplos y las equivalencias que decidió un modelo no fueron revisados por personas. En muestras al azar revisadas por otra IA estaban mal cerca de 1 de cada 6 ejemplos generados y 1 de cada 30 equivalencias. No los uses como única referencia.
 
-*Cifras del 28/12/2026, con las equivalencias todavía en proceso. Se actualizan al terminar la corrida y después de la revisión.*
+*Cifras del 28/12/2026, con las equivalencias terminadas.*
 
 ### Qué viene de cada lado
 
@@ -30,47 +30,55 @@ Glosa toma el contenido de Wiktionary, lo ordena por **acepción** (no por palab
 | Ejemplos de la fuente | Wiktionary, sin modelo | 719.705 |
 | Ejemplos generados, solo para acepciones de verbos que no tenían | Modelo | 53.712 |
 | Equivalencias por código, cuando las dos entradas tienen una sola acepción y se citan entre sí | Wiktionary, con una regla | 3.328 |
-| Equivalencias que decide el modelo: el par de palabras viene de Wiktionary; el modelo elige qué acepciones se corresponden y de qué tipo es la equivalencia | Wiktionary + modelo | 98.997 pares, 21.750 procesados |
+| Equivalencias que deciden los modelos: el par de palabras viene de Wiktionary; los modelos eligen qué acepciones se corresponden | Wiktionary + modelos | 82.998, a partir de 98.997 pares |
 
-Todo lo que hizo el modelo lleva `origen = 'modelo'`, así que se puede filtrar, y nunca pisa un dato de la fuente. Los errores propios de Wiktionary también pasan a Glosa: no los medimos.
+Todo lo que hizo un modelo lleva `origen = 'modelo'`, así que se puede filtrar, y nunca pisa un dato de la fuente. Los errores propios de Wiktionary también pasan a Glosa: no los medimos.
 
-**Modelo:** `qwen3.5:9b` (9.000 millones de parámetros, cuantización Q4_K_M, compilación `56671c2ab938`, licencia Apache 2.0), en una PC con Ollama 0.40.26 y temperatura 0,2. Las consignas están en [`prompts/`](prompts/): `ejemplo@1` y `equivalencia@3`.
+**Modelos** (todos abiertos, en una PC):
 
-### Medido por los controles automáticos
+- **Ejemplos:** `qwen3.5:9b` (9.000 millones de parámetros, cuantización Q4_K_M, compilación `56671c2ab938`, Apache 2.0), con temperatura 0,2 y la consigna `ejemplo@1`.
+- **Equivalencias:** `bge-m3` (MIT), `qwen3-embedding:0.6b` y `bge-reranker-v2-m3` (Apache 2.0) comparan las definiciones. Si no alcanza, `qwen3.5:9b` elige la acepción, y en los casos dudosos responde hasta tres preguntas más. Consignas `equivalencia@4`, `equivalencia_inversa@1`, `equivalencia_origen@1` y `equivalencia_idea@1`, en [`prompts/`](prompts/).
 
-Cubre todas las respuestas, no una muestra. Una respuesta rechazada se reintenta una vez y no se publica.
+### Cómo terminaron las equivalencias
 
-| | Ejemplos (terminado) | Equivalencias (parcial) |
+Cada una lleva su `seguridad`, de 0 a 1, y su `estado`.
+
+| Resultado | Pares | Parte |
 |---|---|---|
-| Entradas procesadas | 56.672 | 21.750 de 98.997 |
-| Respuestas del modelo | 60.262 | 21.764 |
-| Respuestas rechazadas | 6.550 (10,9 %) | 23 (0,1 %) |
-| Entradas sin resultado válido | 2.957 (5,2 %) | 9 (menos del 0,1 %) |
-| Respuestas cortadas | 3 | 0 |
+| Confirmada | 74.774 | 75,5 % |
+| Provisoria: se publica, con menos seguridad | 17.635 | 17,8 % |
+| Retenida por seguridad baja: no se publica como equivalencia y queda para revisar | 6.588 | 6,7 % |
 
-- **Motivos de rechazo en los ejemplos:** no usa el verbo pedido (3.505), usa otro parecido (2.924), otro idioma (67), muy largo (41), muy corto (13).
-- **Motivo de rechazo en las equivalencias:** elige una acepción que no existe (los 23).
-- **Pares que el modelo descartó** por no ver correspondencia: 2.951 (13,6 % de las respuestas válidas).
+- **Sin correspondencia:** en 6.769 de los pares confirmados o provisorios la respuesta fue que ninguna acepción se corresponde, así que no generan equivalencia.
+- **Por qué hay menos equivalencias que pares:** varios pares pueden llegar a la misma.
+- **Quién resolvió:** 25.588 pares (26 %) se decidieron comparando definiciones, sin preguntarle al 9B.
+- **Tipo de equivalencia:** todas figuran como *directa*. Todavía no se distingue si una acepción es más amplia que la otra.
+
+### Controles automáticos de los ejemplos
+
+Cubren las 60.262 respuestas, no una muestra. Una respuesta rechazada se reintenta una vez y no se publica.
+
+- **Respuestas rechazadas:** 6.550 (10,9 %). No usa el verbo pedido (3.505), usa otro parecido (2.924), otro idioma (67), muy largo (41), muy corto (13).
+- **Acepciones sin resultado válido:** 2.957 de 56.672 (5,2 %), más 3 respuestas cortadas.
 - **Definiciones circulares sin resolver:** 2.637, marcadas para revisar.
 
-Estos controles miran la forma. **No detectan un ejemplo con el sentido equivocado ni una equivalencia entre acepciones que no se corresponden.**
+Estos controles miran la forma. **No detectan un ejemplo con el sentido equivocado.**
 
-### Estimado con una muestra al azar
+### Estimado con muestras al azar
 
 La revisión la hizo Claude, un modelo de IA, y no una persona. Vale como orientación.
 
 | Muestra | Bien | Dudosas | Mal | Margen de «mal» (95 %) |
 |---|---|---|---|---|
 | 60 ejemplos (30 en español, 30 en inglés) | 41 (68 %) | 9 (15 %) | 10 (17 %) | 9 a 28 % |
-| 60 equivalencias, de las primeras 21.740 | 37 (62 %) | 10 (17 %) | 13 (22 %) | 13 a 34 % |
+| 126 equivalencias publicadas | 111 (88 %) | 11 (9 %) | 4 (3 %) | 1 a 8 % |
 
+- **De dónde salen las equivalencias:** de 160 pares sorteados después de la corrida (60 entre los 10.000 más usados y 100 del resto), con la respuesta esperada anotada antes de ver la de Glosa. De los otros 34, 16 estaban retenidos y en 18 la respuesta fue «ninguna». Entre los más usados hubo 1 mal de 42; en el resto, 3 de 84. Los pares y sus respuestas están en [`evaluacion/`](evaluacion/).
 - **Errores típicos en los ejemplos:** otro sentido del verbo, el verbo usado como sustantivo («his bonus on *piffle*») o mal conjugado («discordan»).
-- **Errores típicos en las equivalencias:** palabras bien traducidas pero con la acepción equivocada. Por ejemplo, *foundation* (maquillaje) quedó unida a «base» de un enchufe.
-- **Sesgo:** las equivalencias se procesan de lo más usado a lo más raro. Esta muestra solo cubre palabras comunes, que tienen más acepciones para confundir.
+- **Errores típicos en las equivalencias:** a la palabra de destino le falta en Wiktionary la acepción que corresponde y queda unida a otra. Por ejemplo, *vignette* (relato breve) quedó unida a «viñeta» (pequeña ilustración).
 
 ### Todavía sin medir
 
-- La calidad de las equivalencias de palabras menos comunes.
 - Los errores que ya traen las definiciones y traducciones de Wiktionary.
 - Una revisión hecha por personas, pendiente antes de la primera versión estable.
 
@@ -157,9 +165,9 @@ data/                 fuera de git: raw/, work/, out/
 
 1. ~~Esqueleto: esquema, IDs, motor de etapas, CLI, tests.~~
 2. ~~Ingesta de Wiktionary en español e inglés (kaikki.org) y de listas de frecuencia.~~
-3. ~~Normalización~~, acepciones con ID, relaciones y traducciones.
+3. ~~Normalización, acepciones con ID y traducciones.~~ Relaciones (sinónimos y antónimos).
 4. Circulares y depuración.
-5. Modelo local (Ollama): reescritura de circulares, ejemplos y confirmación de equivalencias.
+5. Modelo local: ~~ejemplos y equivalencias~~; reescritura de circulares.
 6. Revisión por muestras y primera publicación como Release.
 7. Integración en Tesela.
 
