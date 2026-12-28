@@ -31,6 +31,9 @@ from . import control
 # en reposo de sobra, y un sensor caído no puede dejar la corrida colgada.
 SIN_LECTURA = 600
 PAUSAS_GUARDADAS = 200
+# Tope del descanso entre etapas: si la habitación está calurosa y la placa no llega a
+# `reanuda`, se sigue igual; el corte por temperatura la cuida.
+TOPE_ENTRE_ETAPAS = 900
 # La demora se juzga contra una hora de trabajo como mínimo: un descanso al rato de
 # arrancar no dice nada del total.
 TRABAJO_MINIMO = 3600
@@ -201,15 +204,30 @@ class Vigilante:
         self._guardar()
         if t is None or t < self.maxima:
             return
-        pausa = {"desde": _ahora(), "temperatura": t, "hasta": None}
+        self._descansar(t)
+
+    def descansar_entre_etapas(self) -> None:
+        """Descanso previsto: no cuenta como demora por calor."""
+        self._descansar(self._medir(), entre_etapas=True)
+        self._marca = None
+
+    def _descansar(self, t: float | None, entre_etapas: bool = False) -> None:
+        pausa = {"desde": _ahora(), "temperatura": t, "hasta": None,
+                 "entre_etapas": entre_etapas}
         self.registro["pausas"].append(pausa)
         self._guardar()
-        self.avisar(f"Placa a {t:.0f} °C: en espera hasta que baje a {self.reanuda:.0f} °C.")
+        self.avisar(("Descanso entre etapas. " if entre_etapas else "")
+                    + (f"Placa a {t:.0f} °C: " if t is not None else "")
+                    + f"en espera hasta que baje a {self.reanuda:.0f} °C.")
         inicio = ultima = time.monotonic()
         while not control.pausa_pedida(self.base):
             time.sleep(min(1.0, self.cada))
-            self._contar("espera")
-            self._revisar_demora()
+            if not entre_etapas:
+                self._contar("espera")
+                self._revisar_demora()
+            elif time.monotonic() - inicio >= TOPE_ENTRE_ETAPAS:
+                self.avisar("La placa no bajó más: la corrida sigue.")
+                break
             if time.monotonic() < self._proxima:
                 continue
             t = self._medir()

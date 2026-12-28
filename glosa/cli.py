@@ -140,9 +140,12 @@ def _correr(args, etapas: list[stages.Etapa]) -> int:
             control.quitar_pausa(base)
             conn = _abrir(args)
             try:
+                trabajo = False     # si la etapa anterior usó la placa
                 for etapa in etapas:
                     etapa.modelo = modelo
-                    codigo = max(codigo, _correr_etapa(conn, args, etapa, base))
+                    descansar = trabajo and etapa.usa_modelo and bool(etapa.pendientes(conn, 1))
+                    parcial, trabajo = _correr_etapa(conn, args, etapa, base, descansar)
+                    codigo = max(codigo, parcial)
                     if control.pausa_pedida(base):
                         break
             except KeyboardInterrupt:
@@ -160,7 +163,9 @@ def _correr(args, etapas: list[stages.Etapa]) -> int:
     return codigo
 
 
-def _correr_etapa(conn, args, etapa: stages.Etapa, base: Path) -> int:
+def _correr_etapa(conn, args, etapa: stages.Etapa, base: Path,
+                  descansar: bool = False) -> tuple[int, bool]:
+    """Código de salida y si procesó algo."""
     etapa.cfg = config.cargar(args.config)
 
     def avance(procesadas: int, errores: int) -> None:
@@ -176,6 +181,8 @@ def _correr_etapa(conn, args, etapa: stages.Etapa, base: Path) -> int:
             vigilante.esperar_si_hace_falta()
         return control.pausa_pedida(base)
 
+    if vigilante and descansar:
+        vigilante.descansar_entre_etapas()
     try:
         res = stages.ejecutar(
             conn, etapa,
@@ -187,13 +194,13 @@ def _correr_etapa(conn, args, etapa: stages.Etapa, base: Path) -> int:
         )
     except stages.EtapaNoImplementada as exc:
         print(f"Sin implementar: {exc}", file=sys.stderr)
-        return 2
+        return 2, False
     print(f"Etapa {etapa.nombre} v{etapa.version}: {res.procesadas} hechas, "
           f"{res.errores} con error."
           + (" En pausa: `glosa reanudar` sigue desde acá." if res.pausada else ""))
     if res.respaldo:
         print(f"Respaldo: {res.respaldo}")
-    return 1 if res.errores else 0
+    return (1 if res.errores else 0), bool(res.procesadas)
 
 
 def cmd_pausar(args) -> int:
@@ -248,7 +255,7 @@ def _mostrar_temperatura(termico: dict) -> None:
     if termico["maxima"] is not None:
         linea += f", máxima {termico['maxima']:.0f} °C ({_hora(termico['maxima_en'])})"
     pausas = termico["pausas"]
-    print(f"{linea}, {len(pausas)} pausas por temperatura")
+    print(f"{linea}, {sum(not p.get('entre_etapas') for p in pausas)} pausas por temperatura")
     if c := termico["limites"]:
         cfg = c["config"]
         sigue = cfg["reanuda_si_demora"] if c["cambio_en"] else cfg["reanuda"]
@@ -260,7 +267,9 @@ def _mostrar_temperatura(termico: dict) -> None:
     if termico["nvml_fallo_en"]:
         print(f"    NVML falló por última vez el {_hora(termico['nvml_fallo_en'])}; se usó nvidia-smi")
     for p in pausas[-5:]:
-        print(f"    {_hora(p['desde'])}  {p['temperatura']:.0f} °C, "
+        grados = "sin lectura" if p["temperatura"] is None else f"{p['temperatura']:.0f} °C"
+        print(f"    {_hora(p['desde'])}  {grados}, "
+              + ("descanso entre etapas, " if p.get("entre_etapas") else "")
               + (f"hasta {_hora(p['hasta'])}" if p["hasta"] else "sin cierre"))
 
 

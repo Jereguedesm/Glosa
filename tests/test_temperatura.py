@@ -4,7 +4,7 @@ import time
 
 import pytest
 
-from glosa import control, temperatura
+from glosa import cli, control, temperatura
 from test_pausa import _correr, _hechas, ollama, verbos  # noqa: F401 - fixtures
 
 LIMITES = {"pausa": 80, "reanuda": 60, "reposo": 0, "cada": 0.01,
@@ -208,3 +208,35 @@ def test_cuenta_trabajo_y_espera(tmp_path, monkeypatch):
     reloj[0] += 40
     v.esperar_si_hace_falta()
     assert v.cuenta["trabajo"] == 40 and 60 <= v.cuenta["espera"] <= 62
+
+
+def test_descansa_entre_etapas_del_modelo(verbos, ollama, placa, monkeypatch, capsys):  # noqa: F811
+    from glosa import stages
+    primera = stages.REGISTRO["modelo_ejemplos"]
+    segunda = type("Otra", (primera,), {"nombre": "modelo_otra"})
+    monkeypatch.setattr(stages, "ORDEN", [primera, segunda])
+    monkeypatch.setattr(cli, "CARPETA_RESPALDO", verbos.parent / "respaldos")
+    ollama.demora, placa["grados"] = 0, 72.0
+    hilo = threading.Thread(target=_correr, args=(verbos, "reanudar"), daemon=True)
+    hilo.start()
+    _esperar(lambda: _en_espera(verbos))
+    assert ollama.pedidos == 12                 # terminó la primera y no empezó la otra
+    placa["grados"] = 60.0
+    hilo.join(10)
+    assert not hilo.is_alive() and ollama.pedidos == 24
+    reg = temperatura.registro(verbos)
+    assert [p["entre_etapas"] for p in reg["pausas"]] == [True] and reg["pausas"][0]["hasta"]
+    assert reg["limites"]["espera"] == 0
+    capsys.readouterr()
+    _correr(verbos, "avance")
+    salida = capsys.readouterr().out
+    assert "descanso entre etapas" in salida and "0 pausas por temperatura" in salida
+    _correr(verbos, "reanudar")                 # sin nada pendiente no descansa de nuevo
+    assert len(temperatura.registro(verbos)["pausas"]) == 1
+
+
+def test_el_descanso_entre_etapas_tiene_tope(tmp_path, monkeypatch):
+    monkeypatch.setattr(temperatura, "TOPE_ENTRE_ETAPAS", 0.1)
+    v = temperatura.Vigilante(tmp_path / "x.db", LIMITES, leer=lambda: (72.0, "NVML"))
+    v.descansar_entre_etapas()
+    assert v.registro["pausas"][0]["hasta"]
