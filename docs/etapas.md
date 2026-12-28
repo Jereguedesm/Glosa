@@ -31,7 +31,7 @@ El procesamiento es una cadena de etapas que se corren de a una con `glosa run -
 | 9 | `modelo_ejemplos` | **implementada** | Modelo local: ejemplos, solo para verbos. |
 | 10 | `modelo_equivalencias` | **implementada** | Modelo local: para cada par elige la acepción de cada lado y clasifica la equivalencia, o avisa que no corresponde. Va de lo más frecuente a lo más raro. |
 | — | revisión | pendiente | Muestras aleatorias por etapa para revisión humana; la tasa de error decide si un prompt o una heurística sirve. |
-| — | publicación | pendiente | Export completo y curado en JSONL, SQLite y el formato de Tesela, subidos como Release con atribución. |
+| — | publicación | parcial | `glosa publicar` arma los archivos de la Release: base SQLite completa sin rutas locales, JSONL curado, atribución, sumas y notas. Publicarla es un paso aparte y manual. Falta el formato de Tesela. |
 
 ## Separación de formas y variantes
 

@@ -105,7 +105,8 @@ Comandos:
 | `glosa avance` | Cuánto va, cuánto falta y cuántas horas quedan de las etapas del modelo. |
 | `glosa cortes [--zipf 1 2 3]` | Cuántas entradas quedarían con cada corte de frecuencia. Para aplicarlo: `glosa export --zipf-minimo N`. |
 | `glosa status` | Cuenta filas y muestra cuántas entidades hizo, falló o tiene pendientes cada etapa. |
-| `glosa export --nivel completo\|curado` | Exporta a JSONL (SQLite y el formato de Tesela llegan después). |
+| `glosa export --nivel completo\|curado` | Exporta a JSONL (el formato de Tesela llega después). |
+| `glosa publicar [--version-datos V]` | Arma en `data/out/release-V/` los archivos de una Release: base SQLite y JSONL comprimidos, atribución, sumas SHA-256 y notas. No publica nada. |
 | `glosa esquema --escribir` | Regenera `schema/schema.sql` desde las migraciones. |
 
 La base vive en `data/work/glosa.db` (o en `--db` / `$GLOSA_DB`). Tiene que estar en un disco local, fuera de carpetas sincronizadas como OneDrive o Dropbox.

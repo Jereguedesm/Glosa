@@ -21,7 +21,7 @@ from datetime import datetime
 from pathlib import Path
 
 from . import __version__, config, control, db, stages, temperatura
-from .export import jsonl
+from .export import jsonl, publicacion
 from .ingest.kaikki import IngestaError
 
 ESQUEMA = db.RAIZ / "schema" / "schema.sql"
@@ -343,6 +343,21 @@ def cmd_export(args) -> int:
     return 0
 
 
+def cmd_publicar(args) -> int:
+    origen = db.ruta_db(args.db)
+    carpeta = Path(args.salida) if args.salida else CARPETA_SALIDA / f"release-{args.version_datos}"
+    try:
+        adjuntos = publicacion.armar(origen, carpeta, args.version_datos,
+                                     al_avanzar=lambda m: print(f"  {m}", flush=True))
+    except (publicacion.PublicacionError, OSError, db.sqlite3.Error) as e:
+        print(f"No se armó: {e}", file=sys.stderr)
+        return 1
+    print(f"Listo en {carpeta} (no se publicó nada):")
+    for a in adjuntos:
+        print(f"  {a.stat().st_size / 1e6:10.1f} MB  {a.name}")
+    return 0
+
+
 def cmd_esquema(args) -> int:
     conn = db.conectar(":memory:")
     texto = db.volcar_esquema(conn)
@@ -408,6 +423,11 @@ def construir_parser() -> argparse.ArgumentParser:
     s.add_argument("--formato", choices=("jsonl", "sqlite", "tesela"), default="jsonl")
     s.add_argument("--salida", help="archivo de salida")
     s.set_defaults(func=cmd_export)
+
+    s = sub.add_parser("publicar", help="arma los archivos de una Release, sin publicarla")
+    s.add_argument("--version-datos", default=__version__)
+    s.add_argument("--salida", help="carpeta (por defecto data/out/release-<versión>)")
+    s.set_defaults(func=cmd_publicar)
 
     s = sub.add_parser("esquema", help="muestra o regenera schema/schema.sql")
     s.add_argument("--escribir", action="store_true")

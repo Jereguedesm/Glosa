@@ -29,6 +29,7 @@ glosa dudosos --etapa <nombre>
 glosa pausar | reanudar | avance   # etapas del modelo local
 glosa status
 glosa export --nivel completo|curado [--formato jsonl]
+glosa publicar [--version-datos V]   # arma los archivos de la Release; no publica
 glosa esquema --escribir
 pytest
 ```
