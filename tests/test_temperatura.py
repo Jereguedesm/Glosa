@@ -7,6 +7,8 @@ import pytest
 from glosa import control, temperatura
 from test_pausa import _correr, _hechas, ollama, verbos  # noqa: F401 - fixtures
 
+LIMITES = {"pausa": 80, "reanuda": 60, "reposo": 0, "cada": 0.01,
+           "demora_maxima": 0.10, "reanuda_si_demora": 70}
 ARGS = ("run", "--etapa", "modelo_ejemplos", "--sin-respaldo")
 
 
@@ -37,25 +39,25 @@ def test_espera_al_calentarse_y_sigue_sola(verbos, ollama, placa, capsys):  # no
     hilo = threading.Thread(target=_correr, args=(verbos, *ARGS), daemon=True)
     hilo.start()
     _esperar(lambda: ollama.pedidos >= 3)
-    placa["grados"] = 85.0
+    placa["grados"] = 80.0
     _esperar(lambda: _en_espera(verbos))
     pedidos = ollama.pedidos
-    placa["grados"] = 71.0              # más fría, pero todavía no llegó a 70
+    placa["grados"] = 61.0              # más fría, pero todavía no llegó a 60
     time.sleep(0.3)
     assert ollama.pedidos == pedidos < 12
     assert _correr(verbos, "avance") == 0
     assert "se está enfriando" in capsys.readouterr().out
-    placa["grados"] = 70.0
+    placa["grados"] = 60.0
     hilo.join(10)
     assert _hechas(verbos) == 12 == ollama.pedidos       # nada perdido ni rehecho
     reg = temperatura.registro(verbos)
-    assert reg["maxima"] == 85.0 and len(reg["pausas"]) == 1 and reg["pausas"][0]["hasta"]
+    assert reg["maxima"] == 80.0 and len(reg["pausas"]) == 1 and reg["pausas"][0]["hasta"]
     _correr(verbos, "avance")
-    assert "máxima 85 °C" in (salida := capsys.readouterr().out) and "1 pausas" in salida
+    assert "máxima 80 °C" in (salida := capsys.readouterr().out) and "1 pausas" in salida
 
 
-def test_84_grados_no_frena(verbos, placa):  # noqa: F811
-    placa["grados"] = 84.9
+def test_79_grados_no_frena(verbos, placa):  # noqa: F811
+    placa["grados"] = 79.9
     assert _correr(verbos, *ARGS) == 0
     assert _hechas(verbos) == 12 and not temperatura.registro(verbos)["pausas"]
 
@@ -110,13 +112,12 @@ def test_registro_roto_no_frena_nada(verbos, placa):  # noqa: F811
 
 def test_limites_al_reves(tmp_path):
     with pytest.raises(ValueError):
-        temperatura.Vigilante(tmp_path / "x.db", {"pausa": 70, "reanuda": 85, "cada": 1, "reposo": 0})
+        temperatura.Vigilante(tmp_path / "x.db", LIMITES | {"reanuda": 85})
 
 
 def test_descansa_un_minimo_aunque_el_sensor_baje_enseguida(tmp_path):
     lecturas = iter([86.0])
-    v = temperatura.Vigilante(tmp_path / "x.db", {"pausa": 85, "reanuda": 70, "cada": 0.01,
-                                                  "reposo": 0.5}, leer=lambda: (next(lecturas, 60.0), "NVML"))
+    v = temperatura.Vigilante(tmp_path / "x.db", LIMITES | {"reposo": 0.5}, leer=lambda: (next(lecturas, 60.0), "NVML"))
     inicio = time.monotonic()
     v.esperar_si_hace_falta()
     assert 0.5 <= time.monotonic() - inicio < 3
@@ -151,7 +152,7 @@ def test_la_falla_de_nvml_queda_registrada(verbos, placa, capsys):  # noqa: F811
 
 def test_guarda_aunque_lo_esten_leyendo(tmp_path):
     base = tmp_path / "x.db"
-    v = temperatura.Vigilante(base, {"pausa": 85, "reanuda": 70, "cada": 1, "reposo": 0},
+    v = temperatura.Vigilante(base, LIMITES,
                               leer=lambda: (60.0, "NVML"))
     v._guardar()
     lector = open(temperatura._archivo(base), encoding="utf-8")
@@ -159,3 +160,51 @@ def test_guarda_aunque_lo_esten_leyendo(tmp_path):
     v.registro["maxima"] = 77.0
     v._guardar()
     assert temperatura.registro(base)["maxima"] == 77.0
+
+
+def _vigilante(base, lecturas, **cambios):
+    it = iter(lecturas)
+    avisos = []
+    v = temperatura.Vigilante(base, LIMITES | cambios, leer=lambda: (next(it), "NVML"),
+                              avisar=avisos.append)
+    return v, avisos
+
+
+def test_si_las_esperas_pasan_el_10_por_ciento_sigue_a_70(tmp_path, monkeypatch, capsys):
+    base = tmp_path / "x.db"
+    # 361 s de espera acumulada con menos de una hora de trabajo: pasa el 10 %.
+    v, avisos = _vigilante(base, [82.0, 69.0])
+    v.cuenta.update(trabajo=1000.0, espera=361.0)
+    v.esperar_si_hace_falta()               # con el límite de 60 pediría otra lectura
+    assert v.reanuda == 70 and any("70 °C" in a for a in avisos)
+    cambio = temperatura.registro(base)["limites"]["cambio_en"]
+    assert cambio
+
+    # Queda para las corridas siguientes, y no vuelve atrás aunque la demora baje.
+    v, avisos = _vigilante(base, [82.0, 69.0])
+    v.cuenta.update(trabajo=1e6)
+    v.esperar_si_hace_falta()
+    assert v.reanuda == 70 and not any("10%" in a for a in avisos)
+    assert temperatura.registro(base)["limites"]["cambio_en"] == cambio
+
+    # Con otros límites en la configuración, la cuenta empieza de nuevo.
+    v, _ = _vigilante(base, [], pausa=82)
+    assert v.reanuda == 60 and v.cuenta["espera"] == 0
+
+
+def test_por_debajo_del_10_por_ciento_sigue_a_60(tmp_path):
+    v, _ = _vigilante(tmp_path / "x.db", [82.0, 69.0, 60.0])
+    v.cuenta.update(trabajo=36000.0, espera=3500.0)     # 9,7 % en 10 h
+    v.esperar_si_hace_falta()
+    assert v.reanuda == 60 and v.cuenta["cambio_en"] is None
+
+
+def test_cuenta_trabajo_y_espera(tmp_path, monkeypatch):
+    reloj = [1000.0]
+    monkeypatch.setattr(temperatura.time, "monotonic", lambda: reloj[0])
+    monkeypatch.setattr(temperatura.time, "sleep", lambda s: reloj.__setitem__(0, reloj[0] + s))
+    v, _ = _vigilante(tmp_path / "x.db", [50.0, 81.0, 65.0, 60.0], cada=30, reposo=60)
+    v.esperar_si_hace_falta()
+    reloj[0] += 40
+    v.esperar_si_hace_falta()
+    assert v.cuenta["trabajo"] == 40 and 60 <= v.cuenta["espera"] <= 62

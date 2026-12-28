@@ -7,6 +7,10 @@ siga caliente. No usa el archivo de
 pausa, así que nunca deshace una pausa manual; y durante la espera, `glosa pausar`
 funciona igual que siempre.
 
+Si las esperas suman más de `demora_maxima` del tiempo de trabajo, desde ahí alcanza
+con bajar a `reanuda_si_demora`. Es un solo cambio y queda anotado; la cuenta empieza
+de nuevo si se cambian los límites en la configuración.
+
 <base>.temperatura.json guarda la máxima vista y las pausas, para `glosa avance`.
 """
 
@@ -27,6 +31,9 @@ from . import control
 # en reposo de sobra, y un sensor caído no puede dejar la corrida colgada.
 SIN_LECTURA = 600
 PAUSAS_GUARDADAS = 200
+# La demora se juzga contra una hora de trabajo como mínimo: un descanso al rato de
+# arrancar no dice nada del total.
+TRABAJO_MINIMO = 3600
 
 
 class _Nvml:
@@ -92,7 +99,8 @@ def _archivo(base: Path) -> Path:
 
 
 def registro(base: Path) -> dict[str, Any]:
-    vacio = {"maxima": None, "maxima_en": None, "nvml_fallo_en": None, "pausas": []}
+    vacio = {"maxima": None, "maxima_en": None, "nvml_fallo_en": None, "pausas": [],
+             "limites": None}
     try:
         return vacio | json.loads(_archivo(base).read_text(encoding="utf-8"))
     except (OSError, ValueError, TypeError):
@@ -114,7 +122,21 @@ class Vigilante:
             raise ValueError("gpu: 'reanuda' tiene que ser menor que 'pausa'")
         self.cada = float(cfg["cada"])
         self.reposo = float(cfg["reposo"])
+        self.demora_maxima = float(cfg["demora_maxima"])
+        self.relajada = float(cfg["reanuda_si_demora"])
+        if not self.reanuda <= self.relajada < self.maxima:
+            raise ValueError("gpu: 'reanuda_si_demora' va entre 'reanuda' y 'pausa'")
         self.registro = registro(base)
+        config = {k: float(cfg[k]) for k in ("pausa", "reanuda", "reanuda_si_demora",
+                                             "demora_maxima")}
+        cuenta = self.registro["limites"]
+        if not cuenta or cuenta["config"] != config:
+            cuenta = {"config": config, "trabajo": 0.0, "espera": 0.0, "cambio_en": None}
+            self.registro["limites"] = cuenta
+        self.cuenta = cuenta
+        if cuenta["cambio_en"]:
+            self.reanuda = self.relajada
+        self._marca: float | None = None    # hasta dónde se contó el tiempo
         self._proxima = 0.0
         self._sin_lectura = self._sin_nvml = False
 
@@ -131,6 +153,21 @@ class Vigilante:
             except OSError:     # en Windows falla si justo lo están leyendo
                 time.sleep(0.05)
         # El registro es informativo: si no se puede escribir, la corrida sigue.
+
+    def _contar(self, que: str) -> None:
+        ahora = time.monotonic()
+        if self._marca is not None:     # el tope descarta, p. ej., una suspensión de la PC
+            self.cuenta[que] += min(ahora - self._marca, 300)
+        self._marca = ahora
+
+    def _revisar_demora(self) -> None:
+        c = self.cuenta
+        if c["cambio_en"] or c["espera"] <= self.demora_maxima * max(c["trabajo"], TRABAJO_MINIMO):
+            return
+        c["cambio_en"], self.reanuda = _ahora(), self.relajada
+        self._guardar()
+        self.avisar(f"Las esperas pasaron el {self.demora_maxima:.0%} del tiempo de trabajo: "
+                    f"desde ahora sigue al bajar a {self.reanuda:.0f} °C.")
 
     def _medir(self) -> float | None:
         t, medio = self.leer()
@@ -155,9 +192,13 @@ class Vigilante:
     def esperar_si_hace_falta(self) -> None:
         """Vuelve enseguida, salvo con la placa caliente: ahí espera a que se enfríe
         o a que pidan una pausa."""
+        if self._marca is None:
+            self._marca = time.monotonic()
         if time.monotonic() < self._proxima:
             return
+        self._contar("trabajo")
         t = self._medir()
+        self._guardar()
         if t is None or t < self.maxima:
             return
         pausa = {"desde": _ahora(), "temperatura": t, "hasta": None}
@@ -167,6 +208,8 @@ class Vigilante:
         inicio = ultima = time.monotonic()
         while not control.pausa_pedida(self.base):
             time.sleep(min(1.0, self.cada))
+            self._contar("espera")
+            self._revisar_demora()
             if time.monotonic() < self._proxima:
                 continue
             t = self._medir()

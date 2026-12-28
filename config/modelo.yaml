@@ -11,7 +11,11 @@ mantener_cargado: 60s
 # espera, y sigue sola al bajar a `reanuda`, con al menos `reposo` segundos de descanso.
 # Se mide cada `cada` segundos.
 gpu:
-  pausa: 85
-  reanuda: 70
+  pausa: 80
+  reanuda: 60
   reposo: 60
   cada: 30
+  # Si las esperas suman más de esta parte del tiempo de trabajo, pasa (una sola
+  # vez) a seguir en `reanuda_si_demora`.
+  demora_maxima: 0.10
+  reanuda_si_demora: 70

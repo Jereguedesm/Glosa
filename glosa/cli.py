@@ -249,6 +249,14 @@ def _mostrar_temperatura(termico: dict) -> None:
         linea += f", máxima {termico['maxima']:.0f} °C ({_hora(termico['maxima_en'])})"
     pausas = termico["pausas"]
     print(f"{linea}, {len(pausas)} pausas por temperatura")
+    if c := termico["limites"]:
+        cfg = c["config"]
+        sigue = cfg["reanuda_si_demora"] if c["cambio_en"] else cfg["reanuda"]
+        print(f"    Frena a {cfg['pausa']:.0f} °C y sigue a {sigue:.0f} °C. En espera por calor: "
+              f"{c['espera'] / 60:.0f} min en {c['trabajo'] / 3600:.1f} h de trabajo")
+        if c["cambio_en"]:
+            print(f"    El {_hora(c['cambio_en'])} pasó de seguir a {cfg['reanuda']:.0f} °C a "
+                  f"{sigue:.0f} °C, porque las esperas superaron el {cfg['demora_maxima']:.0%}")
     if termico["nvml_fallo_en"]:
         print(f"    NVML falló por última vez el {_hora(termico['nvml_fallo_en'])}; se usó nvidia-smi")
     for p in pausas[-5:]:
