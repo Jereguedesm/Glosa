@@ -19,6 +19,7 @@ El procesamiento es una cadena de etapas que se corren de a una con `glosa run -
 |---|---|---|---|
 | — | `ingest` (comando aparte) | **implementada** para kaikki | Lee los volcados de `data/raw/`, registra la fuente (sha256 y fecha) y carga lemas y acepciones candidatas con su clave de origen. Confirma por lotes, junto con el desplazamiento leído, y retoma desde ahí. |
 | 1 | `normalizacion` | **implementada** | Separa las formas flexionadas ("corrieron") y las variantes ("setiembre") de los lemas. Pendiente: limpiar los pocos restos de marcado wiki. |
+| 2 | `registro` | **implementada** | Marca registro (coloquial, vulgar...), uso (anticuado...) y región de cada acepción candidata según las etiquetas de la fuente (`config/marcas.yaml`). |
 | 2 | `acepciones` | pendiente | Asigna ID a cada acepción, reusando el de `acepcion_origen` si ya existía. |
 | 3 | `relaciones` | pendiente | Asigna sinónimos, antónimos e hiperónimos a acepciones. Los que la fuente da a nivel de palabra se asignan comparando definiciones; lo ambiguo va a `relacion_sin_resolver`. |
 | 4 | `traducciones` | pendiente | Engancha cada fila de las tablas de traducción de en.wiktionary a la acepción correcta usando su glosa, con categoría provisoria. |

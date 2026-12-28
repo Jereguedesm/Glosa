@@ -73,7 +73,9 @@ Palabras base de una definición vacía: "apabullante: que apabulla" → "apabul
 ### frecuencia
 Rango y frecuencia por millón de cada lema según cada lista. Sirve para depurar y para decidir qué procesa primero el modelo. Suma el lema y sus formas; no distingue categorías ni cuenta locuciones.
 
-`frecuencia_combinada` resume las tres listas en escala Zipf (logarítmica: 1 es una vez cada 100 millones de palabras): `zipf` es la del promedio y `zipf_max`, la de la lista donde la palabra es más frecuente. El corte usa `zipf_max`: algo es raro solo si lo es en todas. `libros_menos_subtitulos` es una señal de registro (positivo: más escrita que hablada); todavía no se usa.
+`frecuencia_combinada` resume las tres listas en escala Zipf (logarítmica: 1 es una vez cada 100 millones de palabras): `zipf` es la del promedio y `zipf_max`, la de la lista donde la palabra es más frecuente. El corte usa `zipf_max`: algo es raro solo si lo es en todas. `libros_menos_subtitulos` es una señal de registro (positivo: más escrita que hablada).
+
+De ahí salen `franja` (muy_comun, comun, poco_comun, rara), para mostrar, y `perfil_estimado` (escrito, oral, tecnico). El perfil es una estimación estadística por palabra y se guarda aparte del registro por acepción que da Wiktionary, que es el confiable.
 
 ### depuracion
 Marcas de depuración: entidad (lema o acepción), criterio, detalle (los valores que dispararon el criterio), efecto (`excluir` del export curado o solo `revisar`), etapa y versión. Los criterios están en [depuracion.md](depuracion.md).

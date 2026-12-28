@@ -79,11 +79,11 @@ def test_tres_listas_y_regla_protectora(base, lista, tmp_path):
     libros.mkdir()
     for n, lineas in enumerate((
             # Mayúsculas, años viejos, etiquetas de categoría y palabras ajenas.
-            "Jagüel\t1900,900,9\t1950,30,3\t2000,20,2\njagüel\t2019,50,5\njagüel_NOUN\t2019,70,7\n",
+            "Jagüel\t1900,900,9\t1960,30,3\t2000,20,2\njagüel\t2019,50,5\njagüel_NOUN\t2019,70,7\n",
             "corrió\t1960,100,1\nxyz\t2000,5,1\nraro\t1800,7,1\n")):
         with gzip.open(libros / f"spa-1-{n}.gz", "wt", encoding="utf-8") as f:
             f.write(lineas)
-    (libros / "spa-totalcounts-1").write_text("\t1900,99999,1,1\t1950,400,1,1\t2019,600,1,1\t",
+    (libros / "spa-totalcounts-1").write_text("\t1900,99999,1,1\t1960,400,1,1\t2019,600,1,1\t",
                                               encoding="utf-8")
     for _ in range(2):
         assert frecuencia.ingerir(base, libros, "es", cfg, lista="libros", trabajo=tmp_path) == 2
@@ -96,3 +96,16 @@ def test_tres_listas_y_regla_protectora(base, lista, tmp_path):
     assert datos["raro"][1] == 1
     assert dict((c[0], c[3]) for c in frecuencia.cortes(base, [7.9]))["es"] == [3]
     assert base.execute("SELECT COUNT(*) FROM fuente").fetchone()[0] == 3
+
+
+def test_franja_y_perfil():
+    piso = dict.fromkeys(frecuencia.LISTAS, 0.01)
+    assert [frecuencia.franja(z, z) for z in (6, 4, 2.5, 1)] == [
+        "muy_comun", "comun", "poco_comun", "rara"]
+    assert frecuencia.franja(1.8, 2.2) == "poco_comun"      # no es rara en todas
+    assert frecuencia.perfil({"libros": 10, "subtitulos": 1, "wikipedia": 1}, piso) == "escrito"
+    assert frecuencia.perfil({"subtitulos": 10}, piso) == "oral"
+    assert frecuencia.perfil({"wikipedia": 10, "libros": 1}, piso) == "tecnico"
+    assert frecuencia.perfil({"wikipedia": 10, "libros": 9}, piso) is None
+    assert frecuencia.perfil({"libros": 0.02}, piso) is None        # muy pocos casos
+    assert frecuencia.perfil({"libros": 10}, {"libros": 0.01}) is None      # faltan listas

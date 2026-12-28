@@ -14,9 +14,11 @@ from .pendientes import (
     Relaciones,
     Traducciones,
 )
+from .registro import Registro
 
 ORDEN: list[type[Etapa]] = [
     Normalizacion,
+    Registro,
     Acepciones,
     Relaciones,
     Traducciones,

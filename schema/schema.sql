@@ -124,7 +124,9 @@ CREATE TABLE frecuencia_combinada (
                                         -- usa el corte, así algo es raro solo si lo es en todas
     listas          INTEGER NOT NULL,   -- en cuántas aparece
     libros_menos_subtitulos REAL        -- señal de registro: positivo, más escrito que hablado
-);
+, franja TEXT
+    CHECK (franja IN ('muy_comun','comun','poco_comun','rara')), perfil_estimado TEXT
+    CHECK (perfil_estimado IN ('escrito','oral','tecnico')));
 
 CREATE TABLE fuente (
     id              INTEGER PRIMARY KEY,
@@ -182,6 +184,13 @@ CREATE TABLE marca (
     valor           TEXT NOT NULL,
     fuente_id       INTEGER REFERENCES fuente(id),
     PRIMARY KEY (acepcion_id, tipo, valor)
+) WITHOUT ROWID;
+
+CREATE TABLE marca_candidata (
+    candidata_id    INTEGER NOT NULL REFERENCES acepcion_candidata(id),
+    tipo            TEXT NOT NULL CHECK (tipo IN ('region','registro','dominio','uso')),
+    valor           TEXT NOT NULL,
+    PRIMARY KEY (candidata_id, tipo, valor)
 ) WITHOUT ROWID;
 
 CREATE TABLE migracion ( version INTEGER PRIMARY KEY, nombre TEXT NOT NULL, aplicada_en TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')));

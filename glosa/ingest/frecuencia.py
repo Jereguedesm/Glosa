@@ -25,6 +25,12 @@ from .kaikki import IngestaError
 
 
 LISTAS = ("subtitulos", "wikipedia", "libros")
+# Zipf mínimo de cada franja. "rara" exige además serlo en todas las listas.
+FRANJAS = (("muy_comun", 5.0), ("comun", 3.5), ("poco_comun", 2.0))
+# Una lista tiene que superar a las otras dos por esto (0,7 en Zipf es 5 veces más)
+# para sugerir un perfil, y la palabra tener un uso mínimo: con pocos casos es azar.
+VENTAJA, ZIPF_FIABLE = 0.7, 1.5
+_PERFIL = {"libros": "escrito", "subtitulos": "oral", "wikipedia": "tecnico"}
 Avance = Callable[[int, int], None]
 
 
@@ -109,6 +115,21 @@ def ingerir(conn: sqlite3.Connection, ruta: Path, idioma: str, cfg: Config,
     return len(filas)
 
 
+def franja(medio: float, maximo: float) -> str:
+    for nombre, minimo in FRANJAS:
+        if medio >= minimo:
+            return nombre
+    return "poco_comun" if maximo >= FRANJAS[-1][1] else "rara"
+
+
+def perfil(valores: dict[str, float], piso: dict[str, float]) -> str | None:
+    """Estimación: en qué tipo de texto aparece mucho más. None si no hay una clara."""
+    if not _PERFIL.keys() <= piso.keys() or zipf(max(valores.values())) < ZIPF_FIABLE:
+        return None
+    z = sorted(((zipf(valores.get(lista, piso[lista])), lista) for lista in _PERFIL), reverse=True)
+    return _PERFIL[z[0][1]] if z[0][0] - z[1][0] >= VENTAJA else None
+
+
 def _combinar(conn: sqlite3.Connection, idioma: str) -> None:
     """Rehace el resumen por lema con todas las listas cargadas del idioma."""
     valores: dict[int, dict[str, float]] = {}
@@ -131,9 +152,14 @@ def _combinar(conn: sqlite3.Connection, idioma: str) -> None:
 
     conn.execute("DELETE FROM frecuencia_combinada WHERE lema_id IN"
                  " (SELECT id FROM lema WHERE idioma = ?)", (idioma,))
-    conn.executemany("INSERT INTO frecuencia_combinada VALUES (?, ?, ?, ?, ?)", (
-        (i, round(zipf(sum(v.values()) / len(piso)), 3), round(zipf(max(v.values())), 3), len(v),
-         diferencia(v)) for i, v in valores.items()))
+    filas = []
+    for i, v in valores.items():
+        medio, maximo = zipf(sum(v.values()) / len(piso)), zipf(max(v.values()))
+        filas.append((i, round(medio, 3), round(maximo, 3), len(v), diferencia(v),
+                      franja(medio, maximo), perfil(v, piso)))
+    conn.executemany("INSERT INTO frecuencia_combinada (lema_id, zipf, zipf_max, listas,"
+                     " libros_menos_subtitulos, franja, perfil_estimado)"
+                     " VALUES (?, ?, ?, ?, ?, ?, ?)", filas)
 
 
 def zipf(por_millon: float) -> float:

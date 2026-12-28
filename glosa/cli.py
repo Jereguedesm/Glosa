@@ -29,7 +29,7 @@ CARPETA_TRABAJO = db.RAIZ / "data" / "work"
 CARPETA_SALIDA = db.RAIZ / "data" / "out"
 FUENTES = ("kaikki", "frecuencia", "wordnet")
 TABLAS_STATUS = ("idioma", "fuente", "lema", "entrada_origen", "acepcion_candidata",
-                 "forma", "acepcion", "id_emitido", "relacion", "traduccion", "ejemplo",
+                 "marca_candidata", "forma", "acepcion", "id_emitido", "relacion", "traduccion", "ejemplo",
                  "depuracion", "generacion")
 
 

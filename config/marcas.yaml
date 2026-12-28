@@ -1,0 +1,100 @@
+# Etiquetas de Wiktionary (tal como las da wiktextract) → marcas de Glosa.
+# Describen, no juzgan. Una etiqueta que no está acá se ignora; sigue guardada
+# en acepcion_candidata.datos.
+registro:
+  colloquial: coloquial
+  informal: coloquial
+  slang: jerga
+  Lunfardo: lunfardo
+  vulgar: vulgar
+  derogatory: despectivo
+  offensive: ofensivo
+  slur: ofensivo
+  formal: formal
+  culto: culto
+  literary: literario
+  poetic: poético
+  academic: académico
+  childish: infantil
+  jocular: humorístico
+  humorous: humorístico
+  ironic: irónico
+  euphemism: eufemismo
+  euphemistic: eufemismo
+  endearing: afectivo
+  rural: rural
+  dialectal: dialectal
+  nonstandard: no estándar
+  proscribed: no estándar
+uso:
+  outdated: anticuado
+  dated: anticuado
+  archaic: arcaico
+  obsolete: desusado
+  historical: histórico
+  rare: poco usado
+  uncommon: poco usado
+  neologism: neologismo
+  figurative: figurado
+  figuratively: figurado
+region:   # países en ISO 3166; el resto, por su nombre
+  Argentina: AR
+  Australia: AU
+  Bolivia: BO
+  Canada: CA
+  Chile: CL
+  Colombia: CO
+  Costa-Rica: CR
+  Cuba: CU
+  Dominican-Republic: DO
+  Ecuador: EC
+  El-Salvador: SV
+  Equatorial-Guinea: GQ
+  Guatemala: GT
+  Honduras: HN
+  Hong-Kong: HK
+  India: IN
+  Ireland: IE
+  Jamaica: JM
+  Malaysia: MY
+  Mexico: MX
+  New-Zealand: NZ
+  Nicaragua: NI
+  Panama: PA
+  Paraguay: PY
+  Peru: PE
+  Philippines: PH
+  Puerto-Rico: PR
+  Singapore: SG
+  South-Africa: ZA
+  Spain: ES
+  UK: GB
+  British: GB
+  US: US
+  Uruguay: UY
+  Venezuela: VE
+  America: América
+  Central-America: Centroamérica
+  South-America: Sudamérica
+  Caribbean: Caribe
+  Andalusia: Andalucía
+  Aragon: Aragón
+  Asturias: Asturias
+  Canaries: Canarias
+  Cantabria: Cantabria
+  Castile: Castilla
+  Catalonia: Cataluña
+  Extremadura: Extremadura
+  Galicia: Galicia
+  León: León
+  Murcia: Murcia
+  Navarra: Navarra
+  Salamanca: Salamanca
+  Basque Country: País Vasco
+  Chiloé: Chiloé
+  England: Inglaterra
+  Northern-England: norte de Inglaterra
+  Scotland: Escocia
+  Southern-US: sur de EE. UU.
+  Ulster: Úlster
+  regional: regional

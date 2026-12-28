@@ -25,6 +25,13 @@ def _filas(conn: sqlite3.Connection, sql: str, params: tuple) -> list[dict]:
     return [dict(f) for f in conn.execute(sql, params)]
 
 
+def _frecuencia(conn: sqlite3.Connection, lema_id: int) -> dict | None:
+    """De la palabra, no de la acepción. El perfil es una estimación estadística."""
+    f = conn.execute("SELECT franja, zipf, perfil_estimado FROM frecuencia_combinada"
+                     " WHERE lema_id = ?", (lema_id,)).fetchone()
+    return dict(f) if f else None
+
+
 def _entrada(conn: sqlite3.Connection, a: sqlite3.Row) -> dict:
     aid = a["id"]
     return {
@@ -38,6 +45,7 @@ def _entrada(conn: sqlite3.Connection, a: sqlite3.Row) -> dict:
         "idioma_def": a["idioma_def"],
         "cili": a["cili"],
         "origen": a["origen"],
+        "frecuencia": _frecuencia(conn, a["lema_id"]),
         "definicion_base": [f[0] for f in conn.execute(
             "SELECT l.forma FROM definicion_enlace d JOIN lema l ON l.id = d.lema_id"
             " WHERE d.acepcion_id = ? ORDER BY l.forma", (aid,))],
