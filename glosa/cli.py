@@ -242,13 +242,15 @@ def cmd_avance(args) -> int:
 
 
 def _mostrar_temperatura(termico: dict) -> None:
-    ahora = temperatura.leer()
-    linea = f"  Placa de video: {ahora:.0f} °C" if ahora is not None else (
+    ahora, medio = temperatura.leer()
+    linea = f"  Placa de video: {ahora:.0f} °C ({medio})" if ahora is not None else (
         "  Placa de video: no se puede leer la temperatura")
     if termico["maxima"] is not None:
         linea += f", máxima {termico['maxima']:.0f} °C ({_hora(termico['maxima_en'])})"
     pausas = termico["pausas"]
     print(f"{linea}, {len(pausas)} pausas por temperatura")
+    if termico["nvml_fallo_en"]:
+        print(f"    NVML falló por última vez el {_hora(termico['nvml_fallo_en'])}; se usó nvidia-smi")
     for p in pausas[-5:]:
         print(f"    {_hora(p['desde'])}  {p['temperatura']:.0f} °C, "
               + (f"hasta {_hora(p['hasta'])}" if p["hasta"] else "sin cierre"))

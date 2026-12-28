@@ -12,6 +12,7 @@ funciona igual que siempre.
 
 from __future__ import annotations
 
+import ctypes
 import json
 import os
 import subprocess
@@ -28,8 +29,54 @@ SIN_LECTURA = 600
 PAUSAS_GUARDADAS = 200
 
 
-def leer() -> float | None:
-    """Grados de la placa más caliente, o None si no se puede saber."""
+class _Nvml:
+    """NVML, la biblioteca que viene con el driver de NVIDIA: lee sin lanzar un programa."""
+
+    def __init__(self) -> None:
+        if os.name == "nt":
+            sistema = Path(os.environ.get("SystemRoot", "C:/Windows")) / "System32"
+            self.lib = ctypes.CDLL(str(sistema / "nvml.dll"))
+        else:
+            self.lib = ctypes.CDLL("libnvidia-ml.so.1")
+        self._llamar("nvmlInit_v2")
+
+    def _llamar(self, funcion: str, *args: Any) -> None:
+        codigo = getattr(self.lib, funcion)(*args)
+        if codigo:
+            raise OSError(f"{funcion}: error {codigo} de NVML")
+
+    def leer(self) -> float:
+        n = ctypes.c_uint()
+        self._llamar("nvmlDeviceGetCount_v2", ctypes.byref(n))
+        grados = []
+        for i in range(n.value):
+            placa, t = ctypes.c_void_p(), ctypes.c_uint()
+            self._llamar("nvmlDeviceGetHandleByIndex_v2", ctypes.c_uint(i), ctypes.byref(placa))
+            self._llamar("nvmlDeviceGetTemperature", placa, ctypes.c_uint(0), ctypes.byref(t))
+            grados.append(float(t.value))
+        return max(grados)      # sin placas: ValueError
+
+
+_nvml: _Nvml | None = None
+
+
+def leer_nvml() -> float | None:
+    global _nvml
+    try:
+        _nvml = _nvml or _Nvml()
+        return _nvml.leer()
+    except (OSError, AttributeError, ValueError):
+        _nvml = None            # la próxima lectura vuelve a iniciar la biblioteca
+        return None
+
+
+def leer() -> tuple[float | None, str]:
+    """Grados de la placa más caliente (None si no se puede saber) y con qué se leyó."""
+    t = leer_nvml()
+    return (t, "NVML") if t is not None else (leer_smi(), "nvidia-smi")
+
+
+def leer_smi() -> float | None:
     try:
         r = subprocess.run(
             ["nvidia-smi", "--query-gpu=temperature.gpu", "--format=csv,noheader,nounits"],
@@ -45,7 +92,7 @@ def _archivo(base: Path) -> Path:
 
 
 def registro(base: Path) -> dict[str, Any]:
-    vacio = {"maxima": None, "maxima_en": None, "pausas": []}
+    vacio = {"maxima": None, "maxima_en": None, "nvml_fallo_en": None, "pausas": []}
     try:
         return vacio | json.loads(_archivo(base).read_text(encoding="utf-8"))
     except (OSError, ValueError, TypeError):
@@ -58,7 +105,7 @@ def _ahora() -> str:
 
 class Vigilante:
     def __init__(self, base: Path, cfg: dict[str, Any], *,
-                 leer: Callable[[], float | None] | None = None,
+                 leer: Callable[[], tuple[float | None, str]] | None = None,
                  avisar: Callable[[str], None] = lambda texto: None):
         self.base, self.avisar = base, avisar
         self.leer = leer or globals()["leer"]
@@ -69,22 +116,30 @@ class Vigilante:
         self.reposo = float(cfg["reposo"])
         self.registro = registro(base)
         self._proxima = 0.0
-        self._sin_lectura = False
+        self._sin_lectura = self._sin_nvml = False
 
     def _guardar(self) -> None:
         self.registro["pausas"] = self.registro["pausas"][-PAUSAS_GUARDADAS:]
         destino = _archivo(self.base)
         temporal = destino.with_name(destino.name + ".tmp")
-        try:        # el registro es informativo: si no se puede escribir, se sigue
-            temporal.write_text(json.dumps(self.registro, ensure_ascii=False, indent=1),
-                                encoding="utf-8")
-            os.replace(temporal, destino)
-        except OSError:
-            pass
+        for _ in range(20):
+            try:
+                temporal.write_text(json.dumps(self.registro, ensure_ascii=False, indent=1),
+                                    encoding="utf-8")
+                os.replace(temporal, destino)
+                return
+            except OSError:     # en Windows falla si justo lo están leyendo
+                time.sleep(0.05)
+        # El registro es informativo: si no se puede escribir, la corrida sigue.
 
     def _medir(self) -> float | None:
-        t = self.leer()
+        t, medio = self.leer()
         self._proxima = time.monotonic() + self.cada
+        if medio != "NVML" and not self._sin_nvml:
+            self.registro["nvml_fallo_en"] = _ahora()
+            self._guardar()
+            self.avisar("Aviso: NVML no responde; la temperatura se lee con nvidia-smi.")
+        self._sin_nvml = medio != "NVML"
         if t is None:
             if not self._sin_lectura:
                 self.avisar("Aviso: no se puede leer la temperatura de la placa; "

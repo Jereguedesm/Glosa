@@ -14,4 +14,4 @@ gpu:
   pausa: 85
   reanuda: 70
   reposo: 60
-  cada: 10
+  cada: 30
