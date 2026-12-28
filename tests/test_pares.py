@@ -28,7 +28,7 @@ def pares(conn, tmp_path):
             _entrada("nota", "es", ["Escrito breve.", "Sonido."], [("note", "1"), ("note", "2")]),
         ],
         "en": [
-            _entrada("garlic", "en", ["A plant with an edible bulb."], [("ajo", "plant"), ("ajo", "plant")]),
+            _entrada("garlic", "en", ["A plant with an edible bulb."], [("ajo", "plant"), ("ajo", "bulb")]),
             _entrada("bank", "en", ["An institution.", "A sandbank."],
                      [("banco", "institution"), ("banco", "sandbank")]),
             _entrada("houses", "en", ["A noble family."], [("casas", None), ("inexistente", None)]),
@@ -43,7 +43,7 @@ def pares(conn, tmp_path):
     norma = stages.obtener("normalizacion")
     norma.cfg = cfg
     assert stages.ejecutar(conn, norma).errores == 0
-    for version in ("1", "otra"):       # repetir da lo mismo
+    for version in ("2", "otra"):       # repetir da lo mismo
         etapa = stages.obtener("pares")
         etapa.version = version
         assert stages.ejecutar(conn, etapa).errores == 0

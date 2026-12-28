@@ -36,7 +36,7 @@ class _Fila:
 
 class Pares(Etapa):
     nombre = "pares"
-    version = "1"
+    version = "2"
     descripcion = "Resuelve con código los pares de traducción que no necesitan al modelo."
     # Unificar mira todos los pares a la vez: es una sola entidad, entera o nada.
     entidades_sql = "SELECT 'todos' AS id"
@@ -104,10 +104,14 @@ class Pares(Etapa):
                     " AND a.clase IN ('propia','abreviatura')", (lema_id,)).fetchone()[0] == 1
             return cache[lema_id]
 
+        hechas = set()
         for f in filas:
             if (f.estado == "modelo" and (f.destino, f.origen) in listados
                     and unica(f.origen) and unica(f.destino)):
-                f.estado = "directa"
+                # Con una sola acepción por lado, otra fila del mismo par no agrega nada.
+                par = frozenset((f.origen, f.destino))
+                f.estado = "repetida" if par in hechas else "directa"
+                hechas.add(par)
 
 
 def _destino(conn: sqlite3.Connection, palabra: str, idioma: str, pos: str) -> tuple[int | None, bool]:

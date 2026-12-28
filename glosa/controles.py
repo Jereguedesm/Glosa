@@ -7,7 +7,7 @@ generacion.motivo_rechazo). Lo propio de cada idioma llega desde la configuraci�
 from __future__ import annotations
 
 import re
-from typing import Mapping, Sequence
+from typing import Callable, Mapping, Sequence
 
 from .stages.circulares import _normalizar, coincidencias
 
@@ -45,7 +45,9 @@ def definicion(lema: str, original: str, texto: str, idioma: str,
 
 
 def ejemplo(lema: str, texto: str, idioma: str,
-            distintivas: Mapping[str, Sequence[str]]) -> str | None:
+            distintivas: Mapping[str, Sequence[str]],
+            lemas_de: Callable[[str], set[str]] = lambda palabra: set()) -> str | None:
+    """`lemas_de` dice de qué entradas es forma una palabra; sin datos, vale la raíz."""
     texto = texto.strip()
     if not texto:
         return "sin_respuesta"
@@ -56,9 +58,23 @@ def ejemplo(lema: str, texto: str, idioma: str,
         return "muy_larga"
     if largo < MIN_EJEMPLO:
         return "muy_corta"
-    if not coincidencias(lema.split()[0], texto):
-        return "sin_lema"
-    return None
+    nucleo = lema.split()[0].casefold()
+    motivo = "sin_lema"
+    for palabra in re.findall(r"[^\W\d_]+", texto.casefold()):
+        lemas = lemas_de(palabra)
+        if palabra == nucleo or any(_mismo_verbo(nucleo, x) for x in lemas):
+            return None
+        if coincidencias(nucleo, palabra):
+            if not lemas:
+                return None
+            motivo = "otra_palabra"     # "aterrizó" se parece a "aterrar", pero es de "aterrizar"
+    return motivo
+
+
+def _mismo_verbo(a: str, b: str) -> bool:
+    """Iguales, o uno es el otro con un agregado corto: "cansarse" y "cansar"."""
+    corto, largo = sorted((a, b), key=len)
+    return a == b or (len(corto) >= 4 and len(largo) - len(corto) <= 2 and largo.startswith(corto))
 
 
 def equivalencia(categoria: str, direccion: str) -> str | None:

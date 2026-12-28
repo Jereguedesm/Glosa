@@ -49,6 +49,21 @@ def test_ejemplo():
     assert ej("El hielo " + "se derretía " * 10) == "muy_larga"
 
 
+def test_ejemplo_con_otro_verbo_parecido():
+    lemas = {"aterrizó": {"aterrizar"}, "aterró": {"aterrar"}, "cansé": {"cansar"},
+             "derrite": {"derretir"}, "crept": {"creep"}, "de": {"de"}}
+    def ej(lema, texto):
+        return controles.ejemplo(lema, texto, "es", DISTINTIVAS, lambda p: lemas.get(p, set()))
+    assert ej("aterrar", "El barco aterrizó en el puerto.") == "otra_palabra"
+    assert ej("aterrar", "El barco aterró en el puerto.") is None
+    assert ej("cansarse", "Me cansé mucho en la subida.") is None
+    assert ej("derretirse", "La manteca se derrite al sol.") is None     # la raíz cambia
+    assert ej("derretirse", "Un vaso de agua fría.") == "sin_lema"
+    assert controles.ejemplo("creep on", "The thief crept on the guard.", "en", DISTINTIVAS,
+                             lambda p: lemas.get(p, set())) is None
+    assert ej("aterrar", "Los barcos aterrarían en el puerto.") is None     # forma sin datos
+
+
 def test_equivalencia():
     assert controles.equivalencia("directa", "ninguna") is None
     assert controles.equivalencia("no_corresponde", "ninguna") is None

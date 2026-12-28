@@ -11,9 +11,21 @@ from .base import Etapa
 INTENTOS = 2
 
 
+def lemas_de(conn: sqlite3.Connection, palabra: str, idioma: str) -> set[str]:
+    """Lemas a los que pertenece una palabra. Una entrada vigente también es lema
+    de sí misma, aunque en algún sentido sea variante de otra."""
+    return {f[0].casefold() for f in conn.execute(
+        "SELECT COALESCE(l.forma, f.destino_forma) FROM lema o JOIN forma f ON f.lema_id = o.id"
+        " LEFT JOIN lema l ON l.id = f.destino_lema_id WHERE o.forma = :p AND o.idioma = :i"
+        " UNION SELECT o.forma FROM lema o WHERE o.forma = :p AND o.idioma = :i AND NOT EXISTS ("
+        "   SELECT 1 FROM depuracion d WHERE d.entidad = 'lema'"
+        "   AND d.entidad_id = CAST(o.id AS TEXT) AND d.efecto = 'excluir')",
+        {"p": palabra, "i": idioma})}
+
+
 class ModeloEjemplos(Etapa):
     nombre = "modelo_ejemplos"
-    version = "1"
+    version = "2"
     descripcion = "Modelo local: escribe ejemplos, solo para verbos."
     usa_modelo = True
     aviso_cada = 25
@@ -41,7 +53,8 @@ class ModeloEjemplos(Etapa):
         salidas = []
         for intento in range(INTENTOS):
             salida = self.modelo.generar(texto, prompt.esquema, semilla=7 + intento)
-            motivo = controles.ejemplo(fila["forma"], salida["ejemplo"], fila["idioma"], distintivas)
+            motivo = controles.ejemplo(fila["forma"], salida["ejemplo"], fila["idioma"], distintivas,
+                                       lambda p: lemas_de(conn, p, fila["idioma"]))
             salidas.append((prompt.nombre, salida, motivo))
             if motivo is None:
                 break
