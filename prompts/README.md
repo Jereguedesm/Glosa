@@ -19,4 +19,4 @@ Plantillas para el modelo local de las etapas `modelo_circulares`, `modelo_ejemp
 
 Están en `glosa/controles.py`.
 
-Lo rechazado vuelve a la cola, con el motivo guardado en `generacion.motivo_rechazo`.
+Lo rechazado se intenta una vez más. Si vuelve a fallar, la entrada queda sin texto generado, con el motivo guardado en `generacion.motivo_rechazo`.

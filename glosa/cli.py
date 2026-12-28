@@ -3,6 +3,9 @@
     glosa init                     crea o migra la base y carga los idiomas
     glosa ingest --fuente F --idioma I --archivo RUTA
     glosa run --etapa X            corre una etapa (reanudable)
+    glosa pausar                   para la corrida en marcha y libera la placa de video
+    glosa reanudar                 sigue las etapas del modelo donde quedaron
+    glosa avance                   cuánto va y cuánto falta de las etapas del modelo
     glosa status                   estado de la base y de cada etapa
     glosa dudosos --etapa X        lista para revisar lo que la etapa marcó
     glosa export --nivel N         exporta (completo o curado)
@@ -16,7 +19,7 @@ import csv
 import sys
 from pathlib import Path
 
-from . import __version__, config, db, stages
+from . import __version__, config, control, db, stages
 from .export import jsonl
 from .ingest.kaikki import IngestaError
 
@@ -84,12 +87,51 @@ def _ingest_kaikki(conn, args) -> int:
 
 
 def cmd_run(args) -> int:
-    conn = _abrir(args)
     try:
         etapa = stages.obtener(args.etapa)
     except KeyError as exc:
         print(exc.args[0], file=sys.stderr)
         return 2
+    return _correr(args, [etapa])
+
+
+def cmd_reanudar(args) -> int:
+    args.limite, args.reintentar_errores, args.sin_respaldo = None, False, False
+    return _correr(args, [e() for e in stages.ORDEN if e.usa_modelo and e.implementada])
+
+
+def _correr(args, etapas: list[stages.Etapa]) -> int:
+    from .modelo import Modelo
+
+    base = db.ruta_db(args.db)
+    modelo = Modelo() if any(e.usa_modelo for e in etapas) else None
+    codigo = 0
+    try:
+        with control.corrida(base):
+            control.quitar_pausa(base)
+            conn = _abrir(args)
+            try:
+                for etapa in etapas:
+                    etapa.modelo = modelo
+                    codigo = max(codigo, _correr_etapa(conn, args, etapa, base))
+                    if control.pausa_pedida(base):
+                        break
+            except KeyboardInterrupt:
+                print("\nPausado. Lo hecho quedó guardado; `glosa reanudar` sigue desde acá.")
+            except stages.Detener as exc:
+                print(f"Corrida detenida: {exc}\nLo hecho quedó guardado.", file=sys.stderr)
+                codigo = 3
+            finally:
+                if modelo:
+                    modelo.descargar()
+                conn.close()
+    except control.YaCorriendo as exc:
+        print(f"Error: {exc}. Para frenarla: `glosa pausar`.", file=sys.stderr)
+        return 2
+    return codigo
+
+
+def _correr_etapa(conn, args, etapa: stages.Etapa, base: Path) -> int:
     etapa.cfg = config.cargar(args.config)
 
     def avance(procesadas: int, errores: int) -> None:
@@ -102,15 +144,65 @@ def cmd_run(args) -> int:
             reintentar_errores=args.reintentar_errores,
             carpeta_respaldo=None if args.sin_respaldo else CARPETA_RESPALDO,
             al_avanzar=avance,
+            pausar=lambda: control.pausa_pedida(base),
         )
     except stages.EtapaNoImplementada as exc:
         print(f"Sin implementar: {exc}", file=sys.stderr)
         return 2
     print(f"Etapa {etapa.nombre} v{etapa.version}: {res.procesadas} hechas, "
-          f"{res.errores} con error.")
+          f"{res.errores} con error."
+          + (" En pausa: `glosa reanudar` sigue desde acá." if res.pausada else ""))
     if res.respaldo:
         print(f"Respaldo: {res.respaldo}")
     return 1 if res.errores else 0
+
+
+def cmd_pausar(args) -> int:
+    from .modelo import Modelo
+
+    base = db.ruta_db(args.db)
+    if control.corriendo(base):
+        control.pedir_pausa(base)
+        print("Terminando la entrada en curso...", flush=True)
+        if not control.esperar_que_pare(base, args.espera):
+            print("La corrida todavía no paró; el pedido de pausa sigue en pie.", file=sys.stderr)
+            return 1
+        print("Corrida en pausa. Todo lo hecho está guardado.")
+    else:
+        print("No había ninguna corrida en marcha.")
+    if Modelo().descargar():
+        print("Placa de video liberada.")
+    return 0
+
+
+def cmd_avance(args) -> int:
+    base = db.ruta_db(args.db)
+    conn = db.conectar(args.db, migrar_ahora=False)
+    print("Corriendo ahora." if control.corriendo(base) else "Sin corrida en marcha.")
+    for clase in stages.ORDEN:
+        etapa = clase()
+        if not (etapa.usa_modelo and etapa.implementada):
+            continue
+        c = etapa.contar(conn)
+        listas = c["hecho"] + c["error"]
+        linea = (f"  {etapa.nombre:<22} {listas}/{c['total']}"
+                 f" ({100 * listas / c['total'] if c['total'] else 0:.1f} %), {c['error']} con error,"
+                 f" faltan {c['pendiente']}")
+        ritmo = _segundos_por_entidad(conn, etapa)
+        if ritmo and c["pendiente"]:
+            linea += f", unas {ritmo * c['pendiente'] / 3600:.1f} h al ritmo actual"
+        print(linea)
+    return 0
+
+
+def _segundos_por_entidad(conn, etapa: stages.Etapa) -> float | None:
+    """Ritmo de las últimas 200 entidades, sin contar las pausas (huecos de más de 1 min)."""
+    marcas = [f[0] for f in conn.execute(
+        "SELECT CAST(strftime('%s', actualizado_en) AS INTEGER) FROM etapa_estado"
+        " WHERE etapa = ? AND version = ? ORDER BY actualizado_en DESC LIMIT 200",
+        (etapa.nombre, etapa.version))]
+    huecos = [a - b for a, b in zip(marcas, marcas[1:]) if a - b <= 60]
+    return sum(huecos) / len(huecos) if len(huecos) >= 10 else None
 
 
 def cmd_dudosos(args) -> int:
@@ -205,6 +297,15 @@ def construir_parser() -> argparse.ArgumentParser:
     s.add_argument("--reintentar-errores", action="store_true")
     s.add_argument("--sin-respaldo", action="store_true", help="no copiar la base al cerrar")
     s.set_defaults(func=cmd_run)
+
+    s = sub.add_parser("pausar", help="para la corrida en marcha y libera la placa de video")
+    s.add_argument("--espera", type=float, default=120, help="segundos a esperar (120)")
+    s.set_defaults(func=cmd_pausar)
+
+    sub.add_parser("reanudar", help="sigue las etapas del modelo local donde quedaron"
+                   ).set_defaults(func=cmd_reanudar)
+    sub.add_parser("avance", help="cuánto va y cuánto falta de las etapas del modelo"
+                   ).set_defaults(func=cmd_avance)
 
     sub.add_parser("status", help="estado de la base y las etapas").set_defaults(func=cmd_status)
 

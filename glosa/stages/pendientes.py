@@ -50,11 +50,6 @@ class ModeloCirculares(_Pendiente):
     descripcion = "Modelo local: reescribe las definiciones marcadas como circulares."
 
 
-class ModeloEjemplos(_Pendiente):
-    nombre = "modelo_ejemplos"
-    descripcion = "Modelo local: escribe ejemplos para verbos y palabras poco frecuentes."
-
-
 class ModeloEquivalencias(_Pendiente):
     nombre = "modelo_equivalencias"
     descripcion = "Modelo local: confirma o corrige la categoría de cada equivalencia."

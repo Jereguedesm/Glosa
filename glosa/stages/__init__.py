@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-from .base import Etapa, EtapaNoImplementada, Resultado, ejecutar
+from .base import Detener, Etapa, EtapaNoImplementada, Resultado, ejecutar
 from .circulares import Circulares
+from .modelo_ejemplos import ModeloEjemplos
 from .normalizacion import Normalizacion
 from .pendientes import (
     Acepciones,
     Depuracion,
     Frecuencia,
     ModeloCirculares,
-    ModeloEjemplos,
     ModeloEquivalencias,
     Relaciones,
     Traducciones,
@@ -40,5 +40,5 @@ def obtener(nombre: str) -> Etapa:
         raise KeyError(f"etapa desconocida '{nombre}'. Disponibles: {disponibles}") from None
 
 
-__all__ = ["Etapa", "EtapaNoImplementada", "Resultado", "ejecutar", "obtener",
+__all__ = ["Detener", "Etapa", "EtapaNoImplementada", "Resultado", "ejecutar", "obtener",
            "ORDEN", "REGISTRO"]

@@ -21,7 +21,7 @@ from __future__ import annotations
 import sqlite3
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable
+from typing import Any, Callable
 
 from .. import db
 
@@ -30,6 +30,10 @@ LOTE = 500
 
 class EtapaNoImplementada(NotImplementedError):
     pass
+
+
+class Detener(Exception):
+    """Corta la corrida sin marcar la entidad: el problema no es de ella."""
 
 
 class Etapa:
@@ -42,6 +46,14 @@ class Etapa:
     # entidades cortas: cada una va en su SAVEPOINT, así que sigue quedando
     # entera o nada, y un corte solo obliga a rehacer el último grupo.
     por_transaccion: int = 1
+    usa_modelo: bool = False
+    aviso_cada: int | None = None   # entidades entre avisos de avance
+    preparado: Any = None
+
+    def preparar(self, conn: sqlite3.Connection, entidad_id: str) -> Any:
+        """Trabajo lento y sin escrituras (llamar al modelo). Corre fuera de la
+        transacción, para no bloquear la base; procesar lo lee en self.preparado."""
+        return None
 
     def procesar(self, conn: sqlite3.Connection, entidad_id: str) -> None:
         raise NotImplementedError
@@ -77,6 +89,7 @@ class Resultado:
     procesadas: int = 0
     errores: int = 0
     respaldo: Path | None = None
+    pausada: bool = False
 
 
 def _marcar(conn: sqlite3.Connection, etapa: Etapa, entidad_id: str,
@@ -100,8 +113,11 @@ def ejecutar(
     reintentar_errores: bool = False,
     carpeta_respaldo: str | Path | None = None,
     al_avanzar: Callable[[int, int], None] | None = None,
+    pausar: Callable[[], bool] = lambda: False,
 ) -> Resultado:
-    """Corre la etapa sobre todas sus entidades pendientes (o hasta `limite`)."""
+    """Corre la etapa sobre todas sus entidades pendientes (o hasta `limite`).
+
+    `pausar` se consulta antes de cada transacción: si da True, la corrida para ahí."""
     if not etapa.implementada:
         raise EtapaNoImplementada(f"la etapa '{etapa.nombre}' todavía no está implementada")
 
@@ -122,14 +138,29 @@ def ejecutar(
     # Los pendientes se piden una sola vez: volver a pedirlos en cada lote
     # recorrería de nuevo todo lo ya hecho.
     pendientes = etapa.pendientes(conn, -1 if limite is None else max(limite, 0))
-    paso = max(LOTE, len(pendientes) // 50)
+    paso = etapa.aviso_cada or max(LOTE, len(pendientes) // 50)
     for inicio in range(0, len(pendientes), paso):
         lote = pendientes[inicio:inicio + paso]
         for i in range(0, len(lote), etapa.por_transaccion):
+            if pausar():
+                res.pausada = True
+                break
+            grupo = lote[i:i + etapa.por_transaccion]
+            preparados, fallas = {}, {}
+            for entidad_id in grupo:
+                try:
+                    preparados[entidad_id] = etapa.preparar(conn, entidad_id)
+                except Detener:
+                    raise
+                except Exception as exc:  # noqa: BLE001 - se registra y se sigue
+                    fallas[entidad_id] = exc
             with db.transaccion(conn):
-                for entidad_id in lote[i:i + etapa.por_transaccion]:
+                for entidad_id in grupo:
                     conn.execute("SAVEPOINT entidad")
                     try:
+                        if entidad_id in fallas:
+                            raise fallas[entidad_id]
+                        etapa.preparado = preparados[entidad_id]
                         etapa.procesar(conn, entidad_id)
                         _marcar(conn, etapa, entidad_id, "hecho")
                         res.procesadas += 1
@@ -145,8 +176,10 @@ def ejecutar(
             )
         if al_avanzar:
             al_avanzar(res.procesadas, res.errores)
+        if res.pausada:
+            break
 
-    if carpeta_respaldo is not None and res.procesadas:
+    if carpeta_respaldo is not None and res.procesadas and not res.pausada:
         res.respaldo = db.respaldar(conn, carpeta_respaldo, etapa.nombre)
 
     with db.transaccion(conn):

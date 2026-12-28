@@ -42,11 +42,26 @@ Comandos:
 | `glosa ingest --fuente F --idioma I --archivo RUTA` | Ingiere un volcado ya descargado en `data/raw/` (`.jsonl` o `.jsonl.gz`); si se corta, retoma. Por ahora solo `kaikki`; `frecuencia` y `wordnet` están pendientes. Opciones: `--fecha`, `--limite N` (líneas), `--sin-respaldo`. |
 | `glosa run --etapa X` | Corre una etapa. Opciones: `--limite N`, `--reintentar-errores`, `--sin-respaldo`. |
 | `glosa dudosos --etapa X` | Escribe un CSV con los lemas que la etapa marcó para revisar, con su conteo. |
+| `glosa pausar` | Termina la entrada en curso, para la corrida y libera la placa de video. |
+| `glosa reanudar` | Sigue las etapas del modelo local donde quedaron. |
+| `glosa avance` | Cuánto va, cuánto falta y cuántas horas quedan de las etapas del modelo. |
 | `glosa status` | Cuenta filas y muestra cuántas entidades hizo, falló o tiene pendientes cada etapa. |
 | `glosa export --nivel completo\|curado` | Exporta a JSONL (SQLite y el formato de Tesela llegan después). |
 | `glosa esquema --escribir` | Regenera `schema/schema.sql` desde las migraciones. |
 
 La base vive en `data/work/glosa.db` (o en `--db` / `$GLOSA_DB`). Tiene que estar en un disco local, fuera de carpetas sincronizadas como OneDrive o Dropbox.
+
+## Pausar y retomar
+
+Las etapas del modelo local tardan muchas horas y se pueden cortar cuando haga falta. En Windows alcanza con doble clic en los archivos de `accesos/`: **Pausar Glosa**, **Reanudar Glosa** y **Avance de Glosa**. Hacen lo mismo que `glosa pausar`, `glosa reanudar` y `glosa avance`.
+
+- Cada respuesta se guarda en disco apenas pasa los controles. Al reanudar se sigue por la primera entrada pendiente.
+- Al pausar se termina la entrada en curso y se descarga el modelo de la placa de video, que queda libre para otra cosa.
+- Ctrl+C, cerrar la ventana o un corte de luz también son seguros: a lo sumo se rehace la entrada que estaba en curso. Si la ventana se cierra de golpe, Ollama tarda hasta un minuto en liberar la placa.
+- Después de un corte de luz la corrida no arranca sola: hay que reanudarla.
+- Si Ollama no responde, la corrida se detiene sin marcar errores. Hay una sola corrida a la vez por base.
+
+El modelo y sus parámetros están en `config/modelo.yaml`.
 
 ## Estructura
 
@@ -61,6 +76,7 @@ glosa/
   ingest/             kaikki (Wiktionary), frecuencias, WordNet
   stages/             motor de etapas y una etapa por archivo
   export/             JSONL; luego SQLite y Tesela
+accesos/              pausar, reanudar y ver el avance con doble clic (Windows)
 prompts/              plantillas del modelo local, versionadas
 docs/                 modelo de datos, etapas, depuración, idiomas, decisiones
 tests/

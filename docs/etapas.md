@@ -26,7 +26,7 @@ El procesamiento es una cadena de etapas que se corren de a una con `glosa run -
 | 6 | `circulares` | **implementada** | Marca para revisar las definiciones que contienen el lema o una palabra que comparte su raíz. Pendiente: distinguir las que no tienen salida de las derivadas bien definidas. |
 | 7 | `depuracion` | pendiente | Aplica los criterios de [depuracion.md](depuracion.md). |
 | 8 | `modelo_circulares` | pendiente | Modelo local: reescribe las definiciones circulares sin salida que tienen un dato de apoyo. |
-| 9 | `modelo_ejemplos` | pendiente | Modelo local: ejemplos, solo para verbos. |
+| 9 | `modelo_ejemplos` | **implementada** | Modelo local: ejemplos, solo para verbos. |
 | 10 | `modelo_equivalencias` | pendiente | Modelo local: confirma o corrige la categoría de cada equivalencia, o avisa que no corresponde. |
 | — | revisión | pendiente | Muestras aleatorias por etapa para revisión humana; la tasa de error decide si un prompt o una heurística sirve. |
 | — | publicación | pendiente | Export completo y curado en JSONL, SQLite y el formato de Tesela, subidos como Release con atribución. |

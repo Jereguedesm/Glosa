@@ -1,0 +1,9 @@
+# Modelo local que usan las etapas modelo_*. Corre en Ollama, en esta PC.
+nombre: qwen3.5:9b
+url: http://127.0.0.1:11434
+temperatura: 0.2
+contexto: 2048
+max_tokens: 120
+# Cuánto queda cargado en la placa de video sin uso. `glosa pausar` lo descarga
+# al instante; esto cubre los cierres bruscos (ventana cerrada, proceso matado).
+mantener_cargado: 60s

@@ -6,7 +6,7 @@ Glosa es un diccionario abierto español-inglés indexado por acepción. Este ar
 
 1. **No borrar datos: marcar con motivo.** La depuración escribe en la tabla `depuracion` (criterio, detalle, efecto). Nunca un `DELETE` sobre `lema`, `acepcion`, `relacion`, `traduccion`, `ejemplo` ni `id_emitido`. Las marcas sí se pueden recalcular.
 2. **Los IDs de acepción son sagrados.** Nunca cambiar, reasignar ni reutilizar un ID. Todo ID nuevo sale de `glosa.ids.emitir()`. Antes de emitir, consultar `acepcion_origen` (`ids.id_para_origen`) para reusar el ID de una acepción que ya existía.
-3. **Etapas idempotentes y reanudables.** Cada etapa procesa una entidad por transacción con el motor de `glosa/stages/base.py` (o un grupo, con un SAVEPOINT por entidad, si declara `por_transaccion`). Procesar dos veces debe dar lo mismo: upserts, no inserts ciegos. Si cambia la lógica de una etapa, subir su `version`.
+3. **Etapas idempotentes y reanudables.** Cada etapa procesa una entidad por transacción con el motor de `glosa/stages/base.py` (o un grupo, con un SAVEPOINT por entidad, si declara `por_transaccion`). Procesar dos veces debe dar lo mismo: upserts, no inserts ciegos. Si cambia la lógica de una etapa, subir su `version`. Lo lento y sin escrituras (llamar al modelo) va en `preparar`, fuera de la transacción.
 4. **Esquema solo por migración.** Un cambio de esquema es un archivo nuevo `glosa/migraciones/NNNN_nombre.sql` (numeración seguida). Después, `glosa esquema --escribir` y commitear `schema/schema.sql`. Nunca editar una migración ya publicada.
 5. **Lo generado no pisa la fuente.** Toda salida del modelo local va a `generacion` con modelo y versión del prompt, pasa controles automáticos y se marca `origen = 'modelo'`. Un dato de Wiktionary nunca se sobrescribe con texto generado.
 6. **Prompts versionados.** Un prompt es `prompts/<tarea>@<versión>.<idioma>.md`. Cambiar un prompt = versión nueva, nunca editar la anterior.
@@ -26,6 +26,7 @@ glosa init
 glosa ingest --fuente kaikki --idioma es --archivo data/raw/<archivo>.jsonl
 glosa run --etapa <nombre> [--limite N] [--reintentar-errores] [--sin-respaldo]
 glosa dudosos --etapa <nombre>
+glosa pausar | reanudar | avance   # etapas del modelo local
 glosa status
 glosa export --nivel completo|curado [--formato jsonl]
 glosa esquema --escribir
