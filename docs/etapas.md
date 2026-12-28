@@ -21,15 +21,15 @@ El procesamiento es una cadena de etapas que se corren de a una con `glosa run -
 | 1 | `normalizacion` | **implementada** | Separa las formas flexionadas ("corrieron") y las variantes ("setiembre") de los lemas. Pendiente: limpiar los pocos restos de marcado wiki. |
 | 2 | `registro` | **implementada** | Marca registro (coloquial, vulgar...), uso (anticuado...) y región de cada acepción candidata según las etiquetas de la fuente (`config/marcas.yaml`). |
 | 2 | `pares` | **implementada** | Resuelve con código los pares de traducción que no necesitan al modelo: lleva formas a su lema, unifica el par contado desde los dos lados y marca directas las palabras de una sola acepción que se listan mutuamente. |
-| 2 | `acepciones` | pendiente | Asigna ID a cada acepción, reusando el de `acepcion_origen` si ya existía. |
+| 2 | `acepciones` | **implementada** | Asigna ID a cada acepción, reusando el de `acepcion_origen` si ya existía, y le pasa sus marcas y ejemplos. |
 | 3 | `relaciones` | pendiente | Asigna sinónimos, antónimos e hiperónimos a acepciones. Los que la fuente da a nivel de palabra se asignan comparando definiciones; lo ambiguo va a `relacion_sin_resolver`. |
-| 4 | `traducciones` | pendiente | Engancha cada fila de las tablas de traducción de en.wiktionary a la acepción correcta usando su glosa, con categoría provisoria. |
+| 4 | `traducciones` | **implementada** | Guarda como equivalencia directa los pares que resolvió `pares`. |
 | — | `ingest --fuente frecuencia` | **implementada** | Después de `normalizacion`: suma por entrada la frecuencia de su lema y sus formas, en cada lista, y arma el resumen `frecuencia_combinada`. |
 | 6 | `circulares` | **implementada** | Separa las definiciones que usan una palabra de su familia: correctas, fórmulas vacías que se enlazan a su palabra base (`definicion_enlace`) y las que no tienen base, que se marcan. |
 | 7 | `depuracion` | pendiente | Aplica los criterios de [depuracion.md](depuracion.md). |
-| 8 | `modelo_circulares` | pendiente | Modelo local: reescribe las definiciones vacías sin palabra base. |
+| 8 | `modelo_circulares` | en espera | En las pruebas los modelos locales inventaron demasiado: las definiciones vacías sin base conservan su texto, marcadas para revisar. |
 | 9 | `modelo_ejemplos` | **implementada** | Modelo local: ejemplos, solo para verbos. |
-| 10 | `modelo_equivalencias` | pendiente | Modelo local: confirma o corrige la categoría de cada equivalencia, o avisa que no corresponde. |
+| 10 | `modelo_equivalencias` | **implementada** | Modelo local: para cada par elige la acepción de cada lado y clasifica la equivalencia, o avisa que no corresponde. Va de lo más frecuente a lo más raro. |
 | — | revisión | pendiente | Muestras aleatorias por etapa para revisión humana; la tasa de error decide si un prompt o una heurística sirve. |
 | — | publicación | pendiente | Export completo y curado en JSONL, SQLite y el formato de Tesela, subidos como Release con atribución. |
 
@@ -61,7 +61,7 @@ Pendiente: un volcado nuevo que agregue acepciones a un lema ya procesado no lo 
 
 La heurística es independiente del idioma: normaliza mayúsculas y tildes, y marca la definición si contiene el lema exacto o una palabra que comparte con él un prefijo de al menos el 60 % de la más corta de las dos (y nunca menos de 4 letras). "Apabullante: que apabulla" y "rápidamente: de manera rápida" se marcan; "canción: composición que se canta" no. Para locuciones busca la locución entera.
 
-Marca con efecto `revisar`, no `excluir`: puede haber falsos positivos, y la decisión final la toma la reescritura del modelo o la revisión.
+Marca con efecto `revisar`, no `excluir`: puede haber falsos positivos, y la decisión final la toma la revisión.
 
 Pendiente: los ciclos de dos pasos (A se define con B y B con A), que necesitan mirar toda la base y van en una etapa aparte.
 

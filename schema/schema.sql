@@ -281,4 +281,6 @@ CREATE INDEX relacion_destino ON relacion (destino_id);
 
 CREATE INDEX traduccion_destino ON traduccion (destino_id);
 
+CREATE INDEX traduccion_generacion ON traduccion (generacion_id) WHERE generacion_id IS NOT NULL;
+
 CREATE INDEX traduccion_origen ON traduccion (origen_id);

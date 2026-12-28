@@ -14,23 +14,10 @@ class _Pendiente(Etapa):
     entidades_sql = "SELECT id FROM acepcion ORDER BY id"
 
 
-class Acepciones(_Pendiente):
-    nombre = "acepciones"
-    descripcion = ("Crea las acepciones de cada volcado y les asigna ID, reusando el de "
-                   "acepcion_origen si la acepción ya existía.")
-    entidades_sql = "SELECT CAST(id AS TEXT) AS id FROM lema ORDER BY lema.id"
-
-
 class Relaciones(_Pendiente):
     nombre = "relaciones"
     descripcion = ("Asigna sinónimos, antónimos e hiperónimos a acepciones; lo ambiguo "
                    "queda pendiente, sin adivinar.")
-
-
-class Traducciones(_Pendiente):
-    nombre = "traducciones"
-    descripcion = ("Engancha cada fila de las tablas de traducción a la acepción correcta "
-                   "con categoría provisoria (directa, léxica o cultural).")
 
 
 class Depuracion(_Pendiente):
@@ -42,8 +29,3 @@ class Depuracion(_Pendiente):
 class ModeloCirculares(_Pendiente):
     nombre = "modelo_circulares"
     descripcion = "Modelo local: reescribe las definiciones marcadas como circulares."
-
-
-class ModeloEquivalencias(_Pendiente):
-    nombre = "modelo_equivalencias"
-    descripcion = "Modelo local: confirma o corrige la categoría de cada equivalencia."

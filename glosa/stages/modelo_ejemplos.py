@@ -33,11 +33,12 @@ class ModeloEjemplos(Etapa):
     # total queda fijo y el avance se puede medir.
     entidades_sql = (
         "SELECT a.id AS id FROM acepcion a JOIN lema l ON l.id = a.lema_id"
+        " LEFT JOIN frecuencia_combinada fc ON fc.lema_id = l.id"
         " WHERE l.pos = 'VERB' AND a.definicion IS NOT NULL AND a.idioma_def = l.idioma"
         " AND NOT EXISTS (SELECT 1 FROM ejemplo e WHERE e.acepcion_id = a.id AND e.origen <> 'modelo')"
         " AND NOT EXISTS (SELECT 1 FROM depuracion d WHERE d.entidad = 'lema'"
         "   AND d.entidad_id = CAST(l.id AS TEXT) AND d.efecto = 'excluir')"
-        " ORDER BY a.id"
+        " ORDER BY COALESCE(fc.zipf, -99) DESC, l.id, a.orden, a.id"     # primero lo más usado
     )
 
     def preparar(self, conn: sqlite3.Connection, entidad_id: str) -> list[tuple]:

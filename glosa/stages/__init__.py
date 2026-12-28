@@ -2,20 +2,20 @@
 
 from __future__ import annotations
 
+from .acepciones import Acepciones
 from .base import Detener, Etapa, EtapaNoImplementada, Resultado, ejecutar
 from .circulares import Circulares
 from .modelo_ejemplos import ModeloEjemplos
+from .modelo_equivalencias import ModeloEquivalencias
 from .normalizacion import Normalizacion
 from .pares import Pares
 from .pendientes import (
-    Acepciones,
     Depuracion,
     ModeloCirculares,
-    ModeloEquivalencias,
     Relaciones,
-    Traducciones,
 )
 from .registro import Registro
+from .traducciones import Traducciones
 
 ORDEN: list[type[Etapa]] = [
     Normalizacion,

@@ -7,7 +7,9 @@ Cada una cae en una de estas clases:
   * enlace:   es una fórmula vacía ("que apabulla"), pero la palabra base está
               bien definida: se enlaza y se muestran juntas;
   * modelo:   fórmula vacía y ninguna base que la explique, ni siquiera siguiendo
-              la cadena. Solo estas van a la etapa modelo_circulares.
+              la cadena. Conserva su definición y se marca para revisar. Si la
+              palabra base está en el diccionario pero sin definición, además se
+              enlaza ("equiparse: equipar (uso pronominal)").
 
 Las palabras que no dicen nada por sí solas ("acción", "relativo") salen de
 `palabras_vacias`, en config/idiomas.yaml.
@@ -90,11 +92,13 @@ def clasificar(
     definiciones: Iterable[Definicion],
     destinos: Mapping[tuple[str, str], set[str]],
     vacias: Mapping[str, frozenset[str]],
+    sin_definir: Mapping[tuple[str, str], int] = {},
 ) -> dict[str, tuple[str, list[int]]]:
     """Clase y lemas base de cada definición que usa una palabra de su familia.
 
     `destinos` lleva cada forma flexionada, normalizada, a sus lemas: "apabulla"
-    no es una entrada, "apabullar" sí. Las que no usan su familia no aparecen.
+    no es una entrada, "apabullar" sí. `sin_definir` son las entradas que la
+    fuente trae sin definición. Las que no usan su familia no aparecen.
     """
     explica: dict[tuple[str, str], int] = {}    # palabra → lema que la explica
     propias: set[tuple[str, str]] = set()       # las que tienen definición propia
@@ -125,13 +129,14 @@ def clasificar(
         explica.update(nuevas)
     for d, nodo, bases in formulas:
         lemas = sorted({explica[b] for b in utiles(nodo, bases)})
-        clases[d.clave] = ("enlace", lemas) if lemas else ("modelo", [])
+        clases[d.clave] = ("enlace", lemas) if lemas else (
+            "modelo", sorted({sin_definir[b] for b in bases if b in sin_definir and b != nodo}))
     return clases
 
 
 class Circulares(Etapa):
     nombre = "circulares"
-    version = "2"
+    version = "3"
     descripcion = "Enlaza las definiciones vacías con su palabra base y marca las que no tienen."
     por_transaccion = 500
     entidades_sql = (
@@ -152,7 +157,10 @@ class Circulares(Etapa):
             " JOIN lema l ON l.id = a.lema_id"
             " WHERE a.definicion IS NOT NULL AND a.idioma_def = l.idioma ORDER BY a.id"))
         return clasificar(definiciones, destinos, {
-            i.codigo: frozenset(map(_normalizar, i.palabras_vacias)) for i in cfg.activos})
+            i.codigo: frozenset(map(_normalizar, i.palabras_vacias)) for i in cfg.activos}, {
+            (f[0], _normalizar(f[1])): f[2] for f in conn.execute(
+                "SELECT l.idioma, l.forma, l.id FROM lema l JOIN acepcion a ON a.lema_id = l.id"
+                " GROUP BY l.id HAVING COUNT(a.definicion) = 0")})
 
     def procesar(self, conn: sqlite3.Connection, entidad_id: str) -> None:
         if self._clases is None:    # mira toda la base: una vez por corrida
