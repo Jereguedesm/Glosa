@@ -10,8 +10,8 @@ from .base import Etapa
 from .traducciones import acepciones_de_lema, acepciones_de_origen
 
 INTENTOS = 2
-PROMPT = "equivalencia@2"
-MAX_ACEPCIONES, MAX_PALABRAS = 12, 30      # para que entre en el contexto del modelo
+PROMPT = "equivalencia@3"
+MAX_ACEPCIONES, MAX_PALABRAS = 20, 22      # para que entre en el contexto del modelo
 
 
 def _lista(acepciones: list[tuple[str, str]]) -> str:
@@ -23,9 +23,19 @@ def _lista(acepciones: list[tuple[str, str]]) -> str:
     return "\n".join(lineas)
 
 
+def _leer(salida: dict, n_origen: int, n_destino: int) -> dict:
+    """Respuesta del modelo → categoría y dirección. Si de un lado hay una sola
+    acepción no había nada que elegir, diga lo que diga."""
+    r = salida["r"]
+    amplitud = r in controles.DIRECCIONES
+    return {"origen": 1 if n_origen == 1 else salida["o"],
+            "destino": 1 if n_destino == 1 and r != "no_corresponde" else salida["d"],
+            "categoria": "lexica" if amplitud else r, "direccion": r if amplitud else "ninguna"}
+
+
 class ModeloEquivalencias(Etapa):
     nombre = "modelo_equivalencias"
-    version = "1"
+    version = "2"
     descripcion = "Modelo local: elige las acepciones de cada par y clasifica la equivalencia."
     usa_modelo = True
     aviso_cada = 25
@@ -65,7 +75,8 @@ class ModeloEquivalencias(Etapa):
             texto = texto.replace(marca, valor)
         salidas = []
         for intento in range(INTENTOS):
-            salida = self.modelo.generar(texto, prompt.esquema, semilla=7 + intento)
+            salida = _leer(self.modelo.generar(texto, prompt.esquema, semilla=7 + intento),
+                           len(origen), len(destino))
             motivo = controles.equivalencia(salida["categoria"], salida["direccion"])
             if motivo is None and salida["categoria"] != "no_corresponde" and not (
                     1 <= salida["origen"] <= len(origen) and 1 <= salida["destino"] <= len(destino)):

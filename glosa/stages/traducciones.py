@@ -40,7 +40,7 @@ def acepciones_de_origen(conn: sqlite3.Connection, entrada_id: int,
                      for i, (_, d) in enumerate(todas)), reverse=True)
     if puntos[0][0] >= 0.6 and puntos[0][0] - puntos[1][0] >= 0.3:
         return [todas[-puntos[0][1]]]
-    return todas
+    return [todas[-i] for _, i in puntos]       # primero las más parecidas a la glosa
 
 
 class Traducciones(Etapa):

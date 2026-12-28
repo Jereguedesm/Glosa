@@ -89,7 +89,7 @@ class _Falso:
     def generar(self, texto, esquema, semilla=7):
         self.textos.append(texto)
         o, d, c, r = self.salidas.pop(0)
-        return {"origen": o, "destino": d, "categoria": c, "direccion": r}
+        return {"o": o, "d": d, "r": r if c == "lexica" else c}
 
 
 @pytest.fixture
