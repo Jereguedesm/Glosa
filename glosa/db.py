@@ -56,6 +56,7 @@ def conectar(ruta: str | os.PathLike | None = None, migrar_ahora: bool = True) -
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     conn.execute("PRAGMA busy_timeout = 10000")
+    conn.execute("PRAGMA cache_size = -262144")   # 256 MB: los ID al azar escriben por toda la tabla
     if str(destino) != ":memory:":
         conn.execute("PRAGMA journal_mode = WAL")
     conn.execute("PRAGMA synchronous = FULL")
