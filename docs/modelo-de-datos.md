@@ -67,6 +67,9 @@ Equivalencia entre una acepción y otra de otro idioma, según las categorías d
 
 Objetivo: ninguna acepción sin equivalente. Si no hay directo, se busca léxico o cultural.
 
+### definicion_enlace
+Palabras base de una definición vacía: "apabullante: que apabulla" → "apabullar". El export las da en `definicion_base` para mostrar las dos juntas.
+
 ### frecuencia
 Rango y frecuencia por millón de cada lema según cada lista. Sirve para depurar y para decidir qué procesa primero el modelo.
 

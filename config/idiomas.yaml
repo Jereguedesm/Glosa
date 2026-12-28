@@ -49,6 +49,18 @@ idiomas:
     # Palabras muy usadas que delatan el idioma de un texto generado. Entre comillas
     # por YAML (no, on). Solo las que no existen en los otros idiomas activos.
     palabras_distintivas: ["que", "de", "del", "la", "las", "el", "los", "una", "un", "para", "por", "con", "en", "se", "su", "como"]
+    # Palabras que en una definición no dicen nada por sí solas. Si aparte de ellas y de
+    # la familia del lema no queda nada, es una fórmula vacía (etapa circulares).
+    palabras_vacias: ["a", "acción", "al", "algo", "alguien", "algún", "alguna", "cada", "como", "con",
+      "concierne", "condición", "conjunto", "cosa", "cosas", "cual", "cualquier", "cuando",
+      "dar", "de", "del", "desde", "dice", "dícese", "dicho", "donde", "e", "efecto", "el",
+      "en", "entre", "es", "especialmente", "esta", "estado", "este", "etc", "forma",
+      "generalmente", "ha", "hace", "hacer", "hacia", "hasta", "la", "las", "le", "lo", "los",
+      "lugar", "manera", "más", "mismo", "modo", "muy", "no", "o", "originario", "otra",
+      "otras", "otro", "otros", "para", "parte", "particular", "persona", "personas",
+      "pertenece", "perteneciente", "por", "pronominal", "propio", "puede", "que", "relación",
+      "relacionado", "relativo", "se", "ser", "si", "sin", "sobre", "son", "su", "sus",
+      "también", "tener", "tiene", "tipo", "todo", "u", "un", "una", "uno", "usa", "uso", "y"]
 
   en:
     nombre: inglés
@@ -79,6 +91,17 @@ idiomas:
       rango_frecuencia_minimo: 200000
 
     palabras_distintivas: ["the", "of", "or", "to", "that", "with", "which", "is", "an", "and", "in", "by", "from", "who", "for", "being"]
+    # Palabras que en una definición no dicen nada por sí solas. Si aparte de ellas y de
+    # la familia del lema no queda nada, es una fórmula vacía (etapa circulares).
+    palabras_vacias: ["a", "act", "action", "after", "an", "and", "another", "any", "are", "as", "at", "be",
+      "being", "between", "but", "by", "can", "characteristic", "condition", "especially",
+      "etc", "for", "form", "from", "genus", "group", "has", "having", "in", "into", "is",
+      "it", "its", "made", "make", "manner", "member", "more", "not", "of", "often", "on",
+      "one", "one's", "or", "other", "out", "part", "particular", "people", "person",
+      "pertaining", "place", "process", "quality", "related", "relating", "resembling", "so",
+      "some", "someone", "something", "species", "state", "such", "synonym", "than", "that",
+      "the", "their", "through", "to", "type", "up", "use", "used", "usually", "very", "when",
+      "where", "which", "who", "with", "without"]
 
   # Ejemplos de idiomas futuros (desactivados):
   # de:

@@ -30,7 +30,7 @@ def test_rechaza_ingles_donde_va_espanol():
 
 def test_rechaza_vacia_larga_y_repetida():
     assert _def("danza", "Acción de danzar.", " ") == "sin_respuesta"
-    assert _def("danza", "Acción de danzar.", "que " * 26) == "muy_larga"
+    assert _def("danza", "Acción de danzar.", "que " * 41) == "muy_larga"
     assert _def("danza", "Acción de danzar.", "Lo que hace quien danza.") == "repite_raiz"
 
 

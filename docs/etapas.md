@@ -23,9 +23,9 @@ El procesamiento es una cadena de etapas que se corren de a una con `glosa run -
 | 3 | `relaciones` | pendiente | Asigna sinónimos, antónimos e hiperónimos a acepciones. Los que la fuente da a nivel de palabra se asignan comparando definiciones; lo ambiguo va a `relacion_sin_resolver`. |
 | 4 | `traducciones` | pendiente | Engancha cada fila de las tablas de traducción de en.wiktionary a la acepción correcta usando su glosa, con categoría provisoria. |
 | 5 | `frecuencia` | pendiente | Asigna rango por lema desde las listas de frecuencia. |
-| 6 | `circulares` | **implementada** | Marca para revisar las definiciones que contienen el lema o una palabra que comparte su raíz. Pendiente: distinguir las que no tienen salida de las derivadas bien definidas. |
+| 6 | `circulares` | **implementada** | Separa las definiciones que usan una palabra de su familia: correctas, fórmulas vacías que se enlazan a su palabra base (`definicion_enlace`) y las que no tienen base, que se marcan. |
 | 7 | `depuracion` | pendiente | Aplica los criterios de [depuracion.md](depuracion.md). |
-| 8 | `modelo_circulares` | pendiente | Modelo local: reescribe las definiciones circulares sin salida que tienen un dato de apoyo. |
+| 8 | `modelo_circulares` | pendiente | Modelo local: reescribe las definiciones vacías sin palabra base. |
 | 9 | `modelo_ejemplos` | **implementada** | Modelo local: ejemplos, solo para verbos. |
 | 10 | `modelo_equivalencias` | pendiente | Modelo local: confirma o corrige la categoría de cada equivalencia, o avisa que no corresponde. |
 | — | revisión | pendiente | Muestras aleatorias por etapa para revisión humana; la tasa de error decide si un prompt o una heurística sirve. |

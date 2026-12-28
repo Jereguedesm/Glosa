@@ -11,7 +11,7 @@ from typing import Mapping, Sequence
 
 from .stages.circulares import _normalizar, coincidencias
 
-MAX_DEFINICION = 25   # palabras
+MAX_DEFINICION = 40   # palabras; el prompt pide 25 y esto tolera algún caso largo legítimo
 MIN_EJEMPLO, MAX_EJEMPLO = 4, 20
 CATEGORIAS = ("directa", "lexica", "cultural", "no_corresponde")
 DIRECCIONES = ("mas_amplia", "mas_estrecha")

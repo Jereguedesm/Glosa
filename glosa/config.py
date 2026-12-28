@@ -51,6 +51,7 @@ class Idioma:
     patrones: dict[str, list[str]] = field(default_factory=dict)
     flexiones_etiquetadas: bool = False
     palabras_distintivas: list[str] = field(default_factory=list)
+    palabras_vacias: list[str] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -95,6 +96,7 @@ def validar(datos: dict[str, Any]) -> Config:
             patrones=_patrones(codigo, d.get("patrones")),
             flexiones_etiquetadas=bool(d.get("flexiones_etiquetadas", False)),
             palabras_distintivas=[str(p) for p in d.get("palabras_distintivas") or []],
+            palabras_vacias=[str(p) for p in d.get("palabras_vacias") or []],
         )
     pares = []
     for par in datos.get("pares") or []:

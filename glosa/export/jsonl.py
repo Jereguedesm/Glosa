@@ -38,6 +38,9 @@ def _entrada(conn: sqlite3.Connection, a: sqlite3.Row) -> dict:
         "idioma_def": a["idioma_def"],
         "cili": a["cili"],
         "origen": a["origen"],
+        "definicion_base": [f[0] for f in conn.execute(
+            "SELECT l.forma FROM definicion_enlace d JOIN lema l ON l.id = d.lema_id"
+            " WHERE d.acepcion_id = ? ORDER BY l.forma", (aid,))],
         "variantes": [f[0] for f in conn.execute(
             "SELECT DISTINCT l.forma FROM forma f JOIN lema l ON l.id = f.lema_id"
             " WHERE f.destino_lema_id = ? AND f.tipo = 'variante' ORDER BY l.forma",

@@ -42,3 +42,4 @@ Glosa no tiene nada fijado para un idioma en particular: lemas, acepciones, rela
 - El esquema de la base.
 - Los IDs: son globales y no codifican el idioma.
 - Las reglas de los prompts. La consigna se escribe en el idioma de la definición (`circular@1.es.md`), así que un idioma nuevo necesita su traducción, y sus `palabras_distintivas` en la configuración.
+- Las `palabras_vacias` de sus definiciones ("acción", "relativo"), para detectar fórmulas circulares.

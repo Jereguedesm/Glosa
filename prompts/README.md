@@ -15,7 +15,7 @@ Plantillas para el modelo local de las etapas `modelo_circulares`, `modelo_ejemp
 - Es JSON válido y cumple el esquema.
 - Está en el idioma esperado (`palabras_distintivas` de la configuración).
 - No repite el lema ni su raíz (para reescrituras de circulares; un nombre propio de la definición original sí se puede repetir).
-- No pasa de 25 palabras (definición) o 20 (ejemplo).
+- No pasa de 40 palabras (definición; el prompt pide 25) o 20 (ejemplo).
 
 Están en `glosa/controles.py`.
 

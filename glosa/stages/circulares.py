@@ -1,12 +1,16 @@
 """Detección por código de definiciones circulares.
 
-Una definición es candidata a circular si contiene el propio lema o una
-palabra que comparte con él una raíz larga ("apabullante: que apabulla").
-Es una heurística independiente del idioma: marca para revisar, no excluye.
-La reescritura la hace después la etapa modelo_circulares.
+Que una definición use una palabra de la familia del lema no la hace mala.
+Cada una cae en una de estas clases:
 
-Pendiente (etapa aparte, necesita mirar toda la base): ciclos de dos pasos,
-donde A se define con B y B con A.
+  * correcta: además de esa palabra dice algo ("acebal: sitio poblado de acebos");
+  * enlace:   es una fórmula vacía ("que apabulla"), pero la palabra base está
+              bien definida: se enlaza y se muestran juntas;
+  * modelo:   fórmula vacía y ninguna base que la explique, ni siquiera siguiendo
+              la cadena. Solo estas van a la etapa modelo_circulares.
+
+Las palabras que no dicen nada por sí solas ("acción", "relativo") salen de
+`palabras_vacias`, en config/idiomas.yaml.
 """
 
 from __future__ import annotations
@@ -15,7 +19,10 @@ import math
 import re
 import sqlite3
 import unicodedata
+from collections import defaultdict
+from typing import Iterable, Mapping, NamedTuple
 
+from .. import config
 from .base import Etapa
 
 CRITERIO = "definicion_circular"
@@ -64,35 +71,109 @@ def es_circular(lema: str, definicion: str) -> bool:
     return bool(coincidencias(lema, definicion))
 
 
+class Definicion(NamedTuple):
+    clave: str
+    lema_id: int
+    lema: str
+    idioma: str
+    texto: str
+
+
+def es_vacia(texto: str, familia: Iterable[str], vacias: frozenset[str]) -> bool:
+    """Sin las palabras de la familia ni las vacías, ¿no queda nada?"""
+    fuera = set(familia)
+    return not any(p not in fuera and p not in vacias and len(p) > 2
+                   for p in _PALABRA.findall(_normalizar(texto)))
+
+
+def clasificar(
+    definiciones: Iterable[Definicion],
+    destinos: Mapping[tuple[str, str], set[str]],
+    vacias: Mapping[str, frozenset[str]],
+) -> dict[str, tuple[str, list[int]]]:
+    """Clase y lemas base de cada definición que usa una palabra de su familia.
+
+    `destinos` lleva cada forma flexionada, normalizada, a sus lemas: "apabulla"
+    no es una entrada, "apabullar" sí. Las que no usan su familia no aparecen.
+    """
+    explica: dict[tuple[str, str], int] = {}    # palabra → lema que la explica
+    propias: set[tuple[str, str]] = set()       # las que tienen definición propia
+    clases: dict[str, tuple[str, list[int]]] = {}
+    formulas = []
+    for d in definiciones:
+        nodo = (d.idioma, _normalizar(d.lema))
+        familia = coincidencias(d.lema, d.texto)
+        if familia and es_vacia(d.texto, familia, vacias.get(d.idioma, frozenset())):
+            bases = sorted({(d.idioma, x) for p in familia for x in
+                            {_normalizar(p)} | destinos.get((d.idioma, _normalizar(p)), set())})
+            formulas.append((d, nodo, bases))
+            continue
+        propias.add(nodo)
+        explica.setdefault(nodo, d.lema_id)
+        if familia:
+            clases[d.clave] = ("correcta", [])
+
+    def utiles(nodo, bases):
+        # La propia palabra solo vale si otra entrada suya la define de verdad.
+        return [b for b in bases if b in explica and (b != nodo or b in propias)]
+
+    while True:     # una fórmula explicada por su base explica a su vez a otras
+        nuevas = {nodo: d.lema_id for d, nodo, bases in formulas
+                  if nodo not in explica and utiles(nodo, bases)}
+        if not nuevas:
+            break
+        explica.update(nuevas)
+    for d, nodo, bases in formulas:
+        lemas = sorted({explica[b] for b in utiles(nodo, bases)})
+        clases[d.clave] = ("enlace", lemas) if lemas else ("modelo", [])
+    return clases
+
+
 class Circulares(Etapa):
     nombre = "circulares"
-    version = "1"
-    descripcion = "Marca para revisar las definiciones que contienen el lema o su raíz."
+    version = "2"
+    descripcion = "Enlaza las definiciones vacías con su palabra base y marca las que no tienen."
+    por_transaccion = 500
     entidades_sql = (
         "SELECT a.id AS id FROM acepcion a JOIN lema l ON l.id = a.lema_id"
         " WHERE a.definicion IS NOT NULL AND a.idioma_def = l.idioma"
         " ORDER BY a.id"
     )
+    _clases: dict[str, tuple[str, list[int]]] | None = None
+
+    def _clasificar(self, conn: sqlite3.Connection) -> dict[str, tuple[str, list[int]]]:
+        cfg = getattr(self, "cfg", None) or config.cargar()
+        destinos = defaultdict(set)
+        for f in conn.execute("SELECT l.idioma, l.forma, f.destino_forma FROM forma f"
+                              " JOIN lema l ON l.id = f.lema_id"):
+            destinos[f[0], _normalizar(f[1])].add(_normalizar(f[2]))
+        definiciones = (Definicion(*f) for f in conn.execute(
+            "SELECT a.id, l.id, l.forma, l.idioma, a.definicion FROM acepcion a"
+            " JOIN lema l ON l.id = a.lema_id"
+            " WHERE a.definicion IS NOT NULL AND a.idioma_def = l.idioma ORDER BY a.id"))
+        return clasificar(definiciones, destinos, {
+            i.codigo: frozenset(map(_normalizar, i.palabras_vacias)) for i in cfg.activos})
 
     def procesar(self, conn: sqlite3.Connection, entidad_id: str) -> None:
-        fila = conn.execute(
-            "SELECT l.forma, a.definicion FROM acepcion a JOIN lema l ON l.id = a.lema_id"
-            " WHERE a.id = ?",
-            (entidad_id,),
-        ).fetchone()
-        encontradas = coincidencias(fila["forma"], fila["definicion"])
-        if encontradas:
+        if self._clases is None:    # mira toda la base: una vez por corrida
+            self._clases = self._clasificar(conn)
+        clase, lemas = self._clases.get(entidad_id, ("sin_familia", []))
+        # Marcas y enlaces se recalculan en cada versión; las entradas nunca se borran.
+        conn.execute("DELETE FROM definicion_enlace WHERE acepcion_id = ?", (entidad_id,))
+        conn.executemany("INSERT INTO definicion_enlace (acepcion_id, lema_id) VALUES (?, ?)",
+                         [(entidad_id, x) for x in lemas])
+        if clase == "modelo":
             conn.execute(
                 "INSERT INTO depuracion"
                 " (entidad, entidad_id, criterio, detalle, efecto, etapa, version_etapa)"
-                " VALUES ('acepcion', ?, ?, ?, 'revisar', ?, ?)"
+                " VALUES ('acepcion', ?, ?, 'fórmula vacía sin palabra base que la explique',"
+                "   'revisar', ?, ?)"
                 " ON CONFLICT (entidad, entidad_id, criterio) DO UPDATE SET"
                 "   detalle = excluded.detalle, version_etapa = excluded.version_etapa,"
                 "   marcado_en = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')",
-                (entidad_id, CRITERIO, ", ".join(encontradas), self.nombre, self.version),
+                (entidad_id, CRITERIO, self.nombre, self.version),
             )
         else:
-            # Las marcas se recalculan en cada versión; las entradas nunca se borran.
             conn.execute(
                 "DELETE FROM depuracion WHERE entidad = 'acepcion' AND entidad_id = ?"
                 " AND criterio = ? AND etapa = ?",

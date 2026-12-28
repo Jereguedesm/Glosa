@@ -51,6 +51,12 @@ CREATE TABLE corrida (
     respaldo        TEXT                -- ruta del respaldo tomado al cerrar
 );
 
+CREATE TABLE definicion_enlace (
+    acepcion_id     TEXT NOT NULL REFERENCES acepcion(id),
+    lema_id         INTEGER NOT NULL REFERENCES lema(id),
+    PRIMARY KEY (acepcion_id, lema_id)
+) WITHOUT ROWID;
+
 CREATE TABLE depuracion (
     id              INTEGER PRIMARY KEY,
     entidad         TEXT NOT NULL CHECK (entidad IN ('lema','acepcion')),
@@ -220,6 +226,8 @@ CREATE INDEX acepcion_cili ON acepcion (cili) WHERE cili IS NOT NULL;
 CREATE INDEX acepcion_lema ON acepcion (lema_id, orden);
 
 CREATE INDEX acepcion_origen_acepcion ON acepcion_origen (acepcion_id);
+
+CREATE INDEX definicion_enlace_lema ON definicion_enlace (lema_id);
 
 CREATE INDEX ejemplo_acepcion ON ejemplo (acepcion_id);
 
