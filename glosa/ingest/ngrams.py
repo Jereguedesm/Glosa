@@ -14,7 +14,7 @@ from functools import partial
 from pathlib import Path
 from typing import Callable
 
-DESDE = 1950
+DESDE = 1960
 _vocabulario: frozenset[str] = frozenset()
 
 
