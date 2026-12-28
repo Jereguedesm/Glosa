@@ -79,11 +79,11 @@ def test_tres_listas_y_regla_protectora(base, lista, tmp_path):
     libros.mkdir()
     for n, lineas in enumerate((
             # Mayúsculas, años viejos, etiquetas de categoría y palabras ajenas.
-            "Jagüel\t1900,900,9\t1960,30,3\t2000,20,2\njagüel\t2019,50,5\njagüel_NOUN\t2019,70,7\n",
+            "Jagüel\t1900,900,9\t1950,30,3\t2000,20,2\njagüel\t2019,50,5\njagüel_NOUN\t2019,70,7\n",
             "corrió\t1960,100,1\nxyz\t2000,5,1\nraro\t1800,7,1\n")):
         with gzip.open(libros / f"spa-1-{n}.gz", "wt", encoding="utf-8") as f:
             f.write(lineas)
-    (libros / "spa-totalcounts-1").write_text("\t1900,99999,1,1\t1960,400,1,1\t2019,600,1,1\t",
+    (libros / "spa-totalcounts-1").write_text("\t1900,99999,1,1\t1950,400,1,1\t2019,600,1,1\t",
                                               encoding="utf-8")
     for _ in range(2):
         assert frecuencia.ingerir(base, libros, "es", cfg, lista="libros", trabajo=tmp_path) == 2
